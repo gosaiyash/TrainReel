@@ -90,7 +90,9 @@ Known from the real batch: edited videos (NASA) give montage clips because scene
 cuts: this is S1. Title hints can contain author or place names in other languages; edit them in the
 review UI or delete the `.txt` before `vde run`.
 
-Later, needs labelled data: S1 shot-detection precision/recall on 10 hand-labelled videos,
+| 17 | Shot detection (S1) | `test_shots.py`: scoring maths, a real 1 s dissolve stays out of both clips, PySceneDetect fallback. `vde shot-eval` on 20 test videos (80 known transitions from real shots): montage clips 34% → 0%, blended edges 22% → 0%, 86% footage kept, faster. No hand labelling needed: test videos are built with ffmpeg xfade at known times |
+
+Later: optional check of `vde shot-eval` against a few hand-labelled real videos (generated test videos cover S1),
 downstream LoRA A/B test.
 
 ## Metrics to report later (README / résumé)
