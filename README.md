@@ -11,7 +11,7 @@ See [PLAN.md](PLAN.md) for the development and testing plan, and `BENCHMARK.md` 
 ```powershell
 py -3.12 -m venv .venv
 .venv\Scripts\python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cu126
-.venv\Scripts\python -m pip install open_clip_torch opencv-python-headless scenedetect numpy pillow psutil pytest
+.venv\Scripts\python -m pip install open_clip_torch opencv-python-headless scenedetect numpy pillow psutil pytest transformers accelerate num2words transnetv2-pytorch
 cd review-ui; npm install; npx ng build; cd ..
 ```
 
@@ -110,6 +110,25 @@ false positive on fur, rocks and carpet while keeping all real subtitles, credit
 small corner text is caught 12 of 14 times; lit windows in a static night shot are a known false
 positive. Text that moves with the camera, like street signs, is not counted. ffmpeg's `testsrc2` pattern has a burned-in timecode and is correctly dropped.
 
+## Shot detection (`vde shot-eval`)
+
+Clips are cut with TransNetV2 (MIT, `transnetv2-pytorch`, weights in the package, 0.2 GB VRAM): its
+"many-hot" output marks every frame of a cut, dissolve or fade, and 0.25 s more is trimmed next to each
+transition so no clip starts or ends mid-dissolve. Without the package it falls back to PySceneDetect.
+
+`vde shot-eval out\manifest.jsonl shot_eval` measures this without hand labelling: it joins kept clips
+into 20 test videos with hard cuts, dissolves and fades at known times, runs the splitter, and reports
+precision/recall per transition type, the share of clips that span two shots (montage) or contain a
+blend, and how much footage is kept. On 80 transitions from real Commons shots:
+
+| Splitter | Montage clips | Clips with blended edge | Footage kept | Time |
+|---|---|---|---|---|
+| PySceneDetect AdaptiveDetector (old) | 34% | 22% | 100% | 41 s |
+| TransNetV2 many-hot 0.3 + 0.25 s guard (now) | 0% | 0% | 86% | 31 s |
+
+On a real edited NASA video it finds 41 shots instead of 20; 10 of the first 12 clips are single shots
+(one slow wipe and one animated graphic remain).
+
 ## Tests
 
 ```powershell
@@ -126,5 +145,4 @@ plus license, author, source, size, fps, frames, duration.
 
 ## Not built yet
 
-Online sources and a robust downloader, VLM captioning, OCR/watermark score, TransNetV2 for
-dissolves. See PLAN.md.
+Downstream LoRA A/B test, per-trainer caption styles. See PLAN.md.
