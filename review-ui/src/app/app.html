@@ -1,0 +1,98 @@
+<header>
+  <div>
+    <h1>Clip review</h1>
+    @let c = counts();
+    <p class="stats">
+      {{ c.total }} clips · {{ c.keep }} kept · {{ c.dropped }} dropped ·
+      <span class="ok">{{ c.accepted }} accepted</span> · <span class="no">{{ c.rejected }} rejected</span>
+    </p>
+  </div>
+  <div class="bulk">
+    <label>
+      Accept kept clips with aesthetic ≥
+      <input type="number" step="0.1" [value]="bulkMin()" (input)="bulkMin.set(+$any($event.target).value)" />
+    </label>
+    <button type="button" (click)="bulkAccept()">Bulk accept</button>
+  </div>
+</header>
+
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+
+<nav aria-label="Which clips to show">
+  @for (v of views; track v) {
+    <button type="button" class="tab" [class.active]="view() === v" [attr.aria-pressed]="view() === v" (click)="setView(v)">
+      {{ v }} <span class="count">{{ counts()[v] }}</span>
+    </button>
+  }
+  <div class="progress" role="progressbar" aria-label="Reviewed in this view"
+       [attr.aria-valuenow]="progress()" aria-valuemin="0" aria-valuemax="100">
+    <div class="bar" [style.width.%]="progress()"></div>
+    <span>{{ progress() }}% reviewed</span>
+  </div>
+</nav>
+
+<div class="layout">
+  <ol class="list" aria-label="Clips">
+    @for (clip of visible(); track clip.id; let i = $index) {
+      <li>
+        <button type="button" [class.selected]="i === index()" [attr.aria-current]="i === index()" (click)="select(i)">
+          <span class="dot" [class]="clip.review ?? clip.status" [attr.title]="clip.review ?? clip.status"></span>
+          @let parts = splitId(clip.id);
+          <span class="name" [attr.title]="clip.id"><span class="stem">{{ parts[0] }}</span><span class="piece">{{ parts[1] }}</span></span>
+          @if (clip.needs_review) { <span class="flag" title="Weak caption match">!</span> }
+        </button>
+      </li>
+    } @empty {
+      <li class="empty">No clips in this view.</li>
+    }
+  </ol>
+
+  @if (current(); as clip) {
+    <main>
+      <video [src]="'/media/' + clip.id" autoplay muted loop playsinline></video>
+      <section class="info">
+        <h2>{{ clip.id }} <small>({{ index() + 1 }} / {{ visible().length }})</small></h2>
+
+        @if (clip.reasons.length || clip.needs_review) {
+          <p class="chips">
+            @for (r of clip.reasons; track r) { <span class="chip drop">{{ r }}</span> }
+            @if (clip.needs_review) { <span class="chip warn">weak caption match</span> }
+          </p>
+        }
+
+        <label class="caption">
+          Caption
+          @if (clip.caption_edited) { <small>(edited)</small> }
+          @else if (clip.caption_source === 'vlm') { <small class="vlm" [attr.title]="'Per-video caption kept in front: ' + clip.caption_hint">(written by VLM)</small> }
+          <textarea rows="3" [value]="draft()" (input)="draft.set($any($event.target).value)"
+                    placeholder="No caption yet. Type one here, or run: python -m vde caption <manifest>"></textarea>
+        </label>
+        @if (dirty()) {
+          <button type="button" class="save" (click)="saveCaption()">Save caption (Ctrl+Enter)</button>
+        }
+
+        <dl>
+          <dt>Review</dt><dd class="review" [class]="clip.review ?? 'none'">{{ clip.review ?? 'not reviewed' }}</dd>
+          <dt>Caption match</dt><dd>{{ clip.align === null ? '–' : (clip.align | number: '1.3-3') }}</dd>
+          <dt>Aesthetic</dt><dd>{{ clip.aesthetic === null ? '–' : (clip.aesthetic | number: '1.2-2') }}</dd>
+          <dt>Sharpness</dt><dd>{{ clip.sharpness | number: '1.0-0' }}</dd>
+          <dt>Motion</dt><dd>{{ clip.motion | number: '1.3-3' }}</dd>
+          <dt>Burned-in text</dt><dd>{{ clip.text_overlay == null ? '–' : (clip.text_overlay * 100 | number: '1.1-1') + '% of frame' }}</dd>
+          <dt>Sideways</dt><dd>{{ clip.sideways == null ? '–' : (clip.sideways | number: '1.3-3') }}</dd>
+          <dt>Length</dt><dd>{{ clip.duration | number: '1.1-1' }} s</dd>
+          <dt>License</dt><dd>{{ clip.license }}</dd>
+        </dl>
+        <div class="actions">
+          <button type="button" class="accept" (click)="decide('accepted')">
+            {{ clip.status === 'drop' ? 'Override + accept (A)' : 'Accept (A)' }}
+          </button>
+          <button type="button" class="reject" (click)="decide('rejected')">Reject (R)</button>
+          <button type="button" (click)="decide(null)">Undo (U)</button>
+        </div>
+        <p class="keys">J / → next · K / ← previous · Ctrl+Enter saves the caption</p>
+      </section>
+    </main>
+  }
+</div>
