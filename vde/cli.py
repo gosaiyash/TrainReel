@@ -9,6 +9,7 @@
   caption   per-clip captions from a local VLM, checked with CLIP
   fetch     download openly licensed videos from Wikimedia Commons (by category)
   rescore   add sideways / burned-in-text scores to an existing manifest
+  shot-eval measure shot detection on test videos with known cuts, dissolves and fades
   diff      compare two exported datasets (added / removed / changed clips)
   summary   EU AI Act-style training content summary for an export
 """
@@ -57,6 +58,9 @@ def main(argv: list[str] | None = None) -> None:
     fe.add_argument("--max-videos", type=int, default=100); fe.add_argument("--max-total-mb", type=float, default=2000)
     fe.add_argument("--dry-run", action="store_true", help="only show what would be downloaded")
 
+    se = sub.add_parser("shot-eval", help="measure shot detection on test videos built from kept clips")
+    se.add_argument("manifest"); se.add_argument("out"); se.add_argument("--videos", type=int, default=20)
+
     d = sub.add_parser("diff"); d.add_argument("old"); d.add_argument("new")
 
     s = sub.add_parser("summary"); s.add_argument("manifest"); s.add_argument("dataset")
@@ -94,6 +98,10 @@ def main(argv: list[str] | None = None) -> None:
         titles = [l.strip() for l in open(a.titles, encoding="utf-8") if l.strip()] if a.titles else []
         print(json.dumps(fetch(Path(a.out), a.category, titles, a.depth, a.max_videos, a.max_total_mb,
                                dry_run=a.dry_run), indent=2))
+    elif a.cmd == "shot-eval":
+        from .shoteval import evaluate_splitter, make_testset
+        pool = [Path(r["clip"]) for r in read_manifest(Path(a.manifest)) if r["status"] == "keep" and r["duration"] >= 5]
+        print(json.dumps(evaluate_splitter(make_testset(pool, Path(a.out), a.videos)), indent=2))
     elif a.cmd == "diff":
         from .versioning import diff
         print(json.dumps(diff(Path(a.old), Path(a.new)), indent=2))
