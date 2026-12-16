@@ -1,0 +1,11 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Footage, runs and exported datasets (GBs; re-create with `vde fetch` / `vde run`)
+samples/
+
+# Half-written manifest from an interrupted run
+*.tmp
