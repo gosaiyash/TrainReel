@@ -1,5 +1,6 @@
 import json
 import threading
+import urllib.parse
 import urllib.request
 
 import pytest
@@ -68,3 +69,53 @@ def test_edit_caption(server):
     with pytest.raises(urllib.error.HTTPError) as e:
         call(base + "/api/caption", {"id": "a", "caption": " "})
     assert e.value.code == 400
+
+
+def test_poster_and_hd_preview_are_cacheable(server):
+    base, _ = server
+    with urllib.request.urlopen(base + "/poster/a") as r:
+        assert r.headers["Content-Type"] == "image/jpeg" and r.read(3) == b"\xff\xd8\xff"  # JPEG
+        assert r.headers["Cache-Control"] == "max-age=86400"
+    with urllib.request.urlopen(base + "/media/a/hd") as r:
+        assert r.headers["Content-Type"] == "video/mp4" and len(r.read()) > 1000
+    with urllib.request.urlopen(base + "/api/clips") as r:
+        assert r.headers["Cache-Control"] == "no-cache"  # decisions must never come from a stale cache
+    with pytest.raises(urllib.error.HTTPError) as e:
+        urllib.request.urlopen(base + "/media/a/huge")
+    assert e.value.code == 404
+
+
+def test_prewarm_makes_posters_and_previews(tmp_path):
+    from vde.review import prewarm
+    clips = [make_video(tmp_path / f"{n}.mp4", seconds=1) for n in ("k", "d")]
+    rows = [{"id": "d", "clip": str(clips[1]), "status": "drop"}, {"id": "k", "clip": str(clips[0]), "status": "keep"},
+            {"id": "broken", "clip": str(tmp_path / "missing.mp4"), "status": "keep"}]
+    assert prewarm(rows) == 2  # the broken clip is skipped, the rest still done
+    for c in clips:
+        assert c.with_name(c.stem + ".poster.jpg").exists() and c.with_name(c.stem + ".preview.mp4").exists()
+
+
+def test_non_ascii_clip_id(server):
+    base, m = server
+    rows = read_manifest(m)
+    rows[0]["id"] = "Stralsund_Rügendamm_s000_04"
+    write_manifest(m, rows)
+    url = base + "/poster/" + urllib.parse.quote("Stralsund_Rügendamm_s000_04")  # what the browser sends
+    with urllib.request.urlopen(url) as r:
+        assert r.headers["Content-Type"] == "image/jpeg"
+
+
+def test_poster_for_non_ascii_file_name(tmp_path):
+    from vde.review import poster
+    clip = make_video(tmp_path / "Stralsund_Rügendamm_s000_04.mp4", seconds=1)
+    p = poster(clip)
+    assert p.name == "Stralsund_Rügendamm_s000_04.poster.jpg" and p.read_bytes()[:3] == b"\xff\xd8\xff"
+    assert sorted(f.name for f in tmp_path.iterdir()) == [clip.name, p.name]  # no stray temp files
+
+
+def test_manifest_is_reread_after_a_change(server):
+    base, m = server
+    rows = read_manifest(m)
+    rows[0]["caption"] = "changed outside the server"
+    write_manifest(m, rows)
+    assert json.loads(call(base + "/api/clips")[1])[0]["caption"] == "changed outside the server"
