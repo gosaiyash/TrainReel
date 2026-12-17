@@ -1,0 +1,35 @@
+<div class="scrim" (click)="closed.emit()"></div>
+<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="picker-title" tabindex="-1">
+  <header>
+    <h2 id="picker-title">Choose your footage folder</h2>
+    <button type="button" class="x" aria-label="Close" (click)="closed.emit()">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
+    </button>
+  </header>
+  @if (listing(); as l) {
+    <div class="where">
+      <button type="button" class="btn small" [disabled]="l.parent === null" (click)="open(l.parent ?? '')">↑ Up</button>
+      <code [attr.title]="l.path">{{ l.path || 'This computer' }}</code>
+    </div>
+    @if (error()) { <p class="err" role="alert">{{ error() }}</p> }
+    <ul class="dirs">
+      @for (d of l.dirs; track d.path) {
+        <li>
+          <button type="button" (click)="open(d.path)">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 4.5V12a1 1 0 001 1h11a1 1 0 001-1V5.5a1 1 0 00-1-1H8L6.5 3h-4a1 1 0 00-1 1.5z" /></svg>
+            {{ d.name }}
+          </button>
+        </li>
+      } @empty {
+        <li class="none">No folders inside.</li>
+      }
+    </ul>
+    <footer>
+      <span class="count">{{ l.videos_here }} video{{ l.videos_here === 1 ? '' : 's' }} directly in this folder (subfolders are included too)</span>
+      <button type="button" class="btn ghost" (click)="closed.emit()">Cancel</button>
+      <button type="button" class="btn primary" [disabled]="!l.path" (click)="chosen.emit(l.path)">Use this folder</button>
+    </footer>
+  } @else {
+    <p class="loading">Loading folders…</p>
+  }
+</div>
