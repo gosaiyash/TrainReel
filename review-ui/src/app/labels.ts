@@ -151,3 +151,11 @@ export const OWN_LICENSES = [
   { id: 'CC-BY-SA-4.0', name: 'CC BY-SA 4.0 (credit, share alike)' },
   { id: 'PDM', name: 'Public domain' },
 ];
+
+/** Short license name for tables ("CC BY-SA 4.0"); licenseName() gives the plain meaning for tooltips. */
+export function licenseShort(id: string | null | undefined): string {
+  if (!id) return 'None';
+  if (id === 'OWNED') return 'Yours';
+  if (id === 'PDM') return 'Public domain';
+  return id.replace(/^CC-BY-SA-/, 'CC BY-SA ').replace(/^CC-BY-/, 'CC BY ').replace('CC0-1.0', 'CC0');
+}
