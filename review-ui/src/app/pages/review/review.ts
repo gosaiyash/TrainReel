@@ -92,6 +92,7 @@ export class ReviewPage {
       rejected: c.filter((x) => x.review === 'rejected').length,
     };
   });
+  readonly decided = computed(() => this.visible().filter((c) => c.review).length);
   /** Share of clips in this view that have a decision. */
   readonly progress = computed(() => {
     const v = this.visible();
