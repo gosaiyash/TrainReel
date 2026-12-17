@@ -18,6 +18,30 @@ cd review-ui; npm install; npx ng build; cd ..
 ffmpeg and ffprobe must be on PATH. The first run downloads CLIP ViT-L/14 (~1.7 GB) and the
 LAION aesthetic head (~3 KB) once.
 
+## The app (for everyone)
+
+```powershell
+.venv\Scripts\python -m vde app --workspace my_project
+```
+
+Opens TrainReel at http://127.0.0.1:8765, a project in the folder `my_project` (created if missing). Four steps:
+
+1. **Sources**: pick your footage folder (folder browser), give your own videos a license ("My own footage",
+   CC0, CC BY, ...) after confirming you have the rights, and/or download free videos from Wikimedia Commons by
+   topic (check what is available first, then download).
+2. **Process**: clip length (shortest/longest), a fallback caption, AI checks on/off, then *Process footage*;
+   *Write captions* with AI; quality rules as plain sliders with a live preview; how many more videos you need
+   for your goal; advanced tools (update checks, speed test, scene-cut accuracy test).
+3. **Review**: the clip grid (see below). Every score has a plain name and grade: Visual quality (Great/Good/Low),
+   Caption accuracy, Sharpness (Sharp/Soft/Blurry), Movement (Calm/Lively/Barely moves/Too shaky), Lighting,
+   Text on screen, Orientation. Hover a name for what it measures.
+4. **Export**: pick the model you will train (Wan 2.1/2.2, HunyuanVideo, LTX-Video, CogVideoX, or keep the source);
+   each shows its resolution, frame rate and clip length, and you can set your own (rounded to what trainers
+   accept). Shows what changed since the last export, opens the folder, and shows the training summary.
+
+Long tasks run in the background with a progress bar; re-processing keeps your approvals and edited captions.
+The command-line tools below do the same things and stay available.
+
 ## Input: footage + licenses
 
 Put videos in a folder. Each video needs a license, either `name.license.json` next to it
@@ -56,9 +80,15 @@ folder removes clips that are no longer selected, because trainers read the whol
 `vde summary` writes `TRAINING_CONTENT_SUMMARY.md`, laid out after the EU AI Act training-content
 template (a helper draft, not legal advice).
 
-Review UI: tabs for flagged / kept / dropped / all clips, a clip list with status dots, a
-progress bar, drop-reason chips, and an editable caption (**Ctrl+Enter** saves).
-Keys: **A** accept, **R** reject, **U** undo, **J/→** next, **K/←** previous.
+Review UI: a grid of clip cards (thumbnail, looping preview, status badge, caption, aesthetic and
+caption-match bars, drop reasons, quick accept/reject) with tabs for flagged / kept / dropped / all,
+search, sort (best aesthetic, weakest caption match, longest) and bulk accept. It shows 24 cards and
+loads 24 more as you scroll; a card's video plays only while the card is on screen. The detail panel
+(a slide-in panel on narrow screens) has a sharper preview, the caption editor (**Ctrl+Enter** saves),
+all scores and the license. Keys: **A** accept, **R** reject, **U** undo, **J/→** next, **K/←**
+previous, **/** search, **Esc** close the panel. The server makes every thumbnail and preview in the
+background when it starts (kept clips first) and lets the browser cache them, so scrolling never waits
+on ffmpeg (a preview made on demand took 0.3-0.8 s; a ready one 0.007 s).
 Clips with a weak caption match are flagged and only exported after you accept them.
 Accepting a dropped clip overrides the filters: a human accept always goes into the export.
 
