@@ -2,25 +2,25 @@
 .scrim { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.6); }
 .dialog {
   position: relative; width: min(620px, calc(100vw - 32px)); max-height: min(640px, calc(100vh - 48px));
-  display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--border-strong);
-  border-radius: 14px; box-shadow: var(--shadow); outline: none;
+  display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line-2);
+  border-radius: 6px; box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5); outline: none;
 }
 header { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px 8px; }
 h2 { margin: 0; font-size: 16px; font-weight: 650; }
-.x { width: 34px; height: 34px; display: grid; place-items: center; border: 0; border-radius: 8px; background: none; cursor: pointer; }
-.x:hover { background: var(--surface-2); }
+.x { width: 34px; height: 34px; display: grid; place-items: center; border: 0; border-radius: var(--r); background: none; cursor: pointer; }
+.x:hover { background: var(--raise); }
 .x svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .where { display: flex; align-items: center; gap: 10px; padding: 6px 18px 10px; }
 .where code { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 12.5px; }
 .err, .loading { margin: 0 18px 10px; color: var(--no); font-size: 13px; }
 .loading { color: var(--muted); }
-.dirs { list-style: none; margin: 0; padding: 4px 10px; overflow-y: auto; flex: 1; border-block: 1px solid var(--border); }
+.dirs { list-style: none; margin: 0; padding: 4px 10px; overflow-y: auto; flex: 1; border-block: 1px solid var(--line); }
 .dirs button {
-  width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 0; border-radius: 8px;
+  width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 0; border-radius: var(--r);
   background: none; cursor: pointer; text-align: left;
 }
-.dirs button:hover { background: var(--surface-2); }
-.dirs svg { width: 16px; height: 16px; flex: none; fill: var(--accent-weak); stroke: var(--accent); stroke-width: 1.2; }
+.dirs button:hover { background: var(--raise); }
+.dirs svg { width: 16px; height: 16px; flex: none; fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
 .none { padding: 14px 10px; color: var(--muted); }
 footer { display: flex; align-items: center; gap: 8px; padding: 12px 18px 16px; }
 .count { flex: 1; color: var(--muted); font-size: 12px; text-wrap: pretty; }
