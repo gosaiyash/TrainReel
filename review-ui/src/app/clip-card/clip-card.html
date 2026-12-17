@@ -1,0 +1,45 @@
+@let c = clip();
+<div class="media" appInView (appInView)="onView($event)" (click)="pick.emit()">
+  <img [src]="'/poster/' + c.id" alt="" loading="lazy" decoding="async" />
+  @if (inView()) {
+    <video [src]="'/media/' + c.id" autoplay muted loop playsinline preload="auto"
+           [class.ready]="videoReady()" (loadeddata)="videoReady.set(true)"></video>
+  }
+  <span class="badge" [class]="state().key" [attr.title]="state().help">{{ state().label }}</span>
+  @if (c.needs_review) {
+    <span class="flag" title="Check the caption: it may not match the video" aria-label="Check the caption">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 14V2.5h8.2l-1.4 3 1.4 3H4.5V14z" /></svg>
+    </span>
+  }
+  <span class="duration">{{ c.duration | number: '1.1-1' }}s</span>
+  <div class="quick">
+    <button type="button" class="icon ok" [attr.aria-label]="'Approve ' + c.id" title="Approve (A)"
+            [attr.aria-pressed]="c.review === 'accepted'" (click)="act($event, c.review === 'accepted' ? null : 'accepted')">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" /></svg>
+    </button>
+    <button type="button" class="icon no" [attr.aria-label]="'Reject ' + c.id" title="Reject (R)"
+            [attr.aria-pressed]="c.review === 'rejected'" (click)="act($event, c.review === 'rejected' ? null : 'rejected')">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
+    </button>
+  </div>
+</div>
+<div class="body">
+  <button type="button" class="name" [attr.title]="c.id" (click)="pick.emit()">
+    <span class="stem">{{ name()[0] }}</span><span class="piece">{{ name()[1] }}</span>
+  </button>
+  <p class="caption" [class.empty]="!c.caption">{{ c.caption || 'No caption yet' }}</p>
+  <div class="meters">
+    <div class="meter" [class]="quality().tone" [attr.title]="scores.aesthetic.help">
+      <span>Quality</span><i><b [style.width.%]="qualityPct()"></b></i><em>{{ quality().label }}</em>
+    </div>
+    <div class="meter" [class]="accuracy().tone" [attr.title]="scores.align.help">
+      <span>Caption</span><i><b [style.width.%]="accuracyPct()"></b></i><em>{{ accuracy().label }}</em>
+    </div>
+  </div>
+  @if (c.reasons.length) {
+    <p class="reasons">
+      @for (r of c.reasons.slice(0, 2); track r) { <span class="chip">{{ reasonName(r) }}</span> }
+      @if (c.reasons.length > 2) { <span class="chip more">+{{ c.reasons.length - 2 }}</span> }
+    </p>
+  }
+</div>
