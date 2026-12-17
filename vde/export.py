@@ -41,13 +41,34 @@ def selected(rows: list[dict]) -> list[dict]:
         r["status"] == "keep" and r.get("review") != "rejected" and not r.get("needs_review"))]
 
 
-def export(rows: list[dict], out_dir: Path, profile: str = "wan21") -> list[dict]:
-    p = PROFILES[profile]
+def resolve_profile(profile: str, custom: dict | None = None) -> dict:
+    """A profile with the user's own fps / max frames / resolution on top. Frame counts stay mult*N+1
+    and sides multiples of 16, because the trainers require that."""
+    p = {**PROFILES[profile]}
+    custom = custom or {}
+    if custom.get("fps"):
+        p["fps"] = max(1, int(custom["fps"]))
+    if custom.get("max_frames"):
+        m = p["mult"]
+        p["max"] = max(m + 1, (int(custom["max_frames"]) - 1) // m * m + 1)
+        p["min"] = min(p["min"], p["max"])
+    if custom.get("width") and custom.get("height"):
+        r16 = lambda v: max(64, int(v) // 16 * 16)
+        p["buckets"] = [(r16(custom["width"]), r16(custom["height"]))]
+    return p
+
+
+def export(rows: list[dict], out_dir: Path, profile: str = "wan21", custom: dict | None = None,
+           progress=None) -> list[dict]:
+    p = resolve_profile(profile, custom)
+    progress = progress or (lambda *a: None)
     out_dir = Path(out_dir).resolve()
     vids = out_dir / "videos"
     vids.mkdir(parents=True, exist_ok=True)
     done = []
-    for r in selected(rows):
+    chosen = selected(rows)
+    for i, r in enumerate(chosen):
+        progress(i, len(chosen), f"Exporting {r['id']}")
         fps = p["fps"] or r["fps"]
         n = frame_count(r["duration"], fps, p["mult"], p["min"], p["max"])
         if n is None:
