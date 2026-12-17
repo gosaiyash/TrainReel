@@ -19,15 +19,15 @@ const pct = (d: number) => (v: number) => `${(v * 100).toFixed(d)}%`;
 
 /** Quality rules in plain words. dup_threshold is left out: it only takes effect when footage is processed again. */
 export const RULES: Rule[] = [
-  { key: 'min_aesthetic', name: 'Minimum visual quality', help: 'Clips that look worse than this (0-10) are filtered out.', min: 0, max: 8, step: 0.1, show: (v) => `${v.toFixed(1)} / 10` },
-  { key: 'min_sharpness', name: 'Minimum sharpness', help: 'Higher is stricter about blur.', min: 0, max: 300, step: 5, show: (v) => v.toFixed(0) },
-  { key: 'min_motion', name: 'Minimum movement', help: 'Filters out clips that look like a still photo.', min: 0, max: 0.02, step: 0.001, show: pct(1) },
-  { key: 'max_motion', name: 'Maximum movement', help: 'Filters out shaky or very fast clips.', min: 0.05, max: 0.6, step: 0.01, show: pct(0) },
-  { key: 'min_brightness', name: 'Darkest allowed', help: 'Average brightness below this is too dark.', min: 0, max: 0.3, step: 0.01, show: pct(0) },
-  { key: 'max_brightness', name: 'Brightest allowed', help: 'Average brightness above this is washed out.', min: 0.7, max: 1, step: 0.01, show: pct(0) },
-  { key: 'max_text_overlay', name: 'Text on screen allowed', help: 'Share of the picture covered by subtitles, titles or logos. 0.3% already catches small text.', min: 0, max: 0.05, step: 0.001, show: pct(1) },
-  { key: 'max_sideways', name: 'Rotation sensitivity', help: 'Lower flags more clips as turned sideways.', min: 0.05, max: 1, step: 0.05, show: (v) => v.toFixed(2) },
-  { key: 'min_align', name: 'Caption check strictness', help: 'AI captions scoring below this get a "Check the caption" mark. They are not removed.', min: 0.1, max: 0.3, step: 0.01, show: (v) => v.toFixed(2) },
+  { key: 'min_aesthetic', name: 'Minimum visual quality', help: 'AI score from 0 to 10', min: 0, max: 8, step: 0.1, show: (v) => `${v.toFixed(1)} / 10` },
+  { key: 'min_sharpness', name: 'Minimum sharpness', help: 'Higher is stricter about blur', min: 0, max: 300, step: 5, show: (v) => v.toFixed(0) },
+  { key: 'min_motion', name: 'Minimum movement', help: 'Removes clips that look like a photo', min: 0, max: 0.02, step: 0.001, show: pct(1) },
+  { key: 'max_motion', name: 'Maximum movement', help: 'Removes shaky or very fast clips', min: 0.05, max: 0.6, step: 0.01, show: pct(0) },
+  { key: 'min_brightness', name: 'Darkest allowed', help: 'Average brightness', min: 0, max: 0.3, step: 0.01, show: pct(0) },
+  { key: 'max_brightness', name: 'Brightest allowed', help: 'Average brightness', min: 0.7, max: 1, step: 0.01, show: pct(0) },
+  { key: 'max_text_overlay', name: 'Text on screen allowed', help: 'Share of the picture', min: 0, max: 0.05, step: 0.001, show: pct(1) },
+  { key: 'max_sideways', name: 'Rotation sensitivity', help: 'Lower flags more clips as sideways', min: 0.05, max: 1, step: 0.05, show: (v) => v.toFixed(2) },
+  { key: 'min_align', name: 'Caption check', help: 'Lower captions are flagged, not removed', min: 0.1, max: 0.3, step: 0.01, show: (v) => v.toFixed(2) },
 ];
 
 interface RulePreview { kept: number; clips: number; needs_check: number; reasons: Record<string, number>; }
