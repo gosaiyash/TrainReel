@@ -137,10 +137,12 @@ def download(c: dict, out: Path) -> Path:
 
 def fetch(out: Path, categories: list[str] = (), titles: list[str] = (), depth: int = 1,
           max_videos: int = 100, max_total_mb: float = 2000, filters: dict | None = None,
-          dry_run: bool = False, pause: float = 1.0) -> dict:
+          dry_run: bool = False, pause: float = 1.0, progress=None) -> dict:
     f = {**DEFAULT_FILTERS, **(filters or {})}
+    progress = progress or (lambda *a: None)
     pages = list_titles(list(titles)) if titles else []
-    for cat in categories:
+    for k, cat in enumerate(categories):
+        progress(k, len(categories), f"Searching Wikimedia Commons: {cat}")
         pages += list_category(cat, depth)
     seen, chosen, skipped = set(), [], {}
     for p in pages:
@@ -162,7 +164,8 @@ def fetch(out: Path, categories: list[str] = (), titles: list[str] = (), depth: 
         return report
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
-    for c in chosen:
+    for i, c in enumerate(chosen):
+        progress(i, len(chosen), f"Downloading {c['title'].removeprefix('File:')} ({c['size_mb']:.0f} MB)")
         try:
             fresh = not (out / safe_name(c["title"])).exists()
             download(c, out)
