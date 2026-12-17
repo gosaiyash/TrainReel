@@ -1,0 +1,31 @@
+.path-row { display: flex; gap: 8px; align-items: center; min-width: 0; }
+.path {
+  flex: 1; min-width: 0; height: 36px; display: flex; align-items: center; padding: 0 10px;
+  border: 1px solid var(--border); border-radius: 8px; background: var(--bg); font-size: 12.5px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.license-box { display: grid; gap: 12px; padding: 14px; border: 1px solid rgba(245, 189, 79, 0.35); border-radius: 12px; }
+.license-box .callout { margin: 0; }
+.license-box .btn { justify-self: start; }
+
+.list { width: 100%; border-collapse: collapse; font-size: 12.5px; table-layout: fixed; }
+.list th { text-align: left; font-weight: 550; color: var(--muted); padding: 6px 8px; border-bottom: 1px solid var(--border); }
+.list th:nth-child(2) { width: 80px; } .list th:nth-child(4) { width: 90px; }
+.list td { padding: 7px 8px; border-bottom: 1px solid var(--border); }
+.list .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.list .num { font-variant-numeric: tabular-nums; }
+.lic { color: var(--ok); } .lic.bad { color: var(--warn); }
+
+.chips-pick { display: flex; flex-wrap: wrap; gap: 6px; }
+.pick {
+  height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border-strong); background: none; cursor: pointer;
+  transition-property: background-color, border-color, color; transition-duration: 150ms;
+}
+.pick:hover { border-color: var(--muted); }
+.pick[aria-pressed="true"] { background: var(--accent-weak); border-color: var(--accent); color: var(--accent); }
+.grow { flex: 1; }
+.two > .field { flex: 1; min-width: 140px; }
+.preview { padding: 12px 14px; border-radius: 10px; background: var(--bg); border: 1px solid var(--border); }
+.preview p { margin: 0 0 4px; }
+.preview b { font-variant-numeric: tabular-nums; }
+code { font-size: 12px; }
