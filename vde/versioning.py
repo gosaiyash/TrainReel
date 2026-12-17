@@ -12,7 +12,11 @@ def load_dataset(folder: Path) -> dict:
 
 def diff(old: Path, new: Path) -> dict:
     """Clips added, removed, and changed (video content and/or caption) between two exports."""
-    a, b = load_dataset(old), load_dataset(new)
+    return diff_records(load_dataset(old), load_dataset(new))
+
+
+def diff_records(a: dict, b: dict) -> dict:
+    """Same as diff(), on load_dataset() results (lets an export compare against its own previous version)."""
     old_by, new_by = {c["id"]: c for c in a["clips"]}, {c["id"]: c for c in b["clips"]}
     changed = []
     for cid in sorted(old_by.keys() & new_by.keys()):
