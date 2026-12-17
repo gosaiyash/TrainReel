@@ -2,7 +2,7 @@ import { Component, computed, inject, linkedSignal, signal } from '@angular/core
 import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { FolderPicker } from '../../folder-picker/folder-picker';
-import { COMMONS_TOPICS, licenseName, OWN_LICENSES, SKIP_REASONS } from '../../labels';
+import { COMMONS_TOPICS, licenseName, licenseShort, OWN_LICENSES, SKIP_REASONS } from '../../labels';
 import { ProjectService } from '../../project';
 
 /** Step 1: where the footage comes from (your own folder and/or Wikimedia Commons). */
@@ -17,6 +17,7 @@ export class Sources {
   readonly topics = COMMONS_TOPICS;
   readonly ownLicenses = OWN_LICENSES;
   readonly licenseName = licenseName;
+  readonly licenseShort = licenseShort;
   readonly skipNames = SKIP_REASONS;
 
   readonly footage = computed(() => this.ps.project()?.footage);
