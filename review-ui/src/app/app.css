@@ -1,50 +1,63 @@
-:host { display: flex; flex-direction: column; min-height: 100vh; }
+:host { display: grid; grid-template-columns: var(--rail) minmax(0, 1fr); min-height: 100vh; }
 
-.app-header {
-  position: sticky; top: 0; z-index: 10; height: var(--header-h);
-  display: flex; align-items: center; gap: 28px; padding: 0 24px;
-  background: rgba(13, 15, 19, 0.92); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border);
+/* ---------- step rail ---------- */
+.rail {
+  position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 24px;
+  padding: 20px 12px; background: var(--panel); border-right: 1px solid var(--line);
 }
-.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; }
-.mark { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; background: var(--accent-weak); color: var(--accent); }
-.mark svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; }
-.mark svg path { fill: currentColor; stroke: none; }
-.product { font-weight: 700; letter-spacing: -0.01em; font-size: 15px; }
+.brand {
+  display: flex; align-items: center; gap: 10px; padding: 0 8px; color: var(--text); text-decoration: none;
+  font-weight: 600; font-size: 15px; letter-spacing: -0.01em;
+}
+.mark { width: 22px; height: 22px; fill: none; stroke: var(--accent); stroke-width: 1.5; }
 
-.steps { display: flex; gap: 4px; overflow-x: auto; }
+.steps ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .step {
-  display: flex; align-items: center; gap: 10px; padding: 7px 14px 7px 8px; border-radius: 10px;
-  color: var(--muted); text-decoration: none; white-space: nowrap;
-  transition-property: background-color, color; transition-duration: 150ms;
+  display: grid; grid-template-columns: 24px 1fr auto; align-items: center; gap: 10px;
+  padding: 8px; border-radius: var(--r); color: var(--muted); text-decoration: none;
+  transition: background-color 120ms, color 120ms;
 }
-.step:hover { background: var(--surface); color: var(--text); }
-.step.active { background: var(--surface-2); color: var(--text); }
+.step:hover { background: var(--raise); color: var(--text); }
+.step.active { background: var(--raise); color: var(--text); }
 .n {
-  width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; flex: none;
-  font-size: 12px; font-weight: 700; border: 1px solid var(--border-strong);
+  width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%;
+  border: 1px solid var(--line-2); font-size: 12px; font-weight: 600;
 }
-.step.active .n { background: var(--accent); border-color: var(--accent); color: #0b1020; }
-.text { display: grid; line-height: 1.2; }
-.text b { font-weight: 600; font-size: 13.5px; }
-.text small { font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.step.active .n { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.name { font-weight: 500; }
+.step .note { font-size: 12px; color: var(--muted); }
 
-.taskbar, .app-error {
-  position: sticky; top: var(--header-h); z-index: 9;
-  display: flex; align-items: center; gap: 12px; padding: 10px 24px; font-size: 13px;
-  border-bottom: 1px solid var(--border); background: var(--surface);
+/* the running task lives at the bottom of the rail, visible on every page */
+.task { margin-top: auto; padding: 12px; border-radius: var(--r); background: var(--raise); display: grid; gap: 6px; }
+.task-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.task b { font-weight: 600; font-size: 13px; }
+.msg { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.task.done .msg { color: var(--ok); }
+.task.failed { background: var(--no-soft); }
+.task.failed .msg { color: var(--no); }
+.count { font-size: 12px; color: var(--muted); }
+.bar { height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.bar b { display: block; height: 100%; background: var(--accent); transition: width 300ms var(--ease); }
+.bar.indeterminate b { width: 30% !important; animation: slide 1.2s var(--ease) infinite; }
+@keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+.dismiss { width: 24px; height: 24px; display: grid; place-items: center; border: 0; border-radius: var(--r); background: none; cursor: pointer; color: var(--muted); }
+.dismiss:hover { color: var(--text); background: var(--line); }
+.dismiss svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+
+.content { min-width: 0; }
+.app-error {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 40px; background: var(--no-soft); color: var(--no); border-bottom: 1px solid var(--line);
 }
-.taskbar b { font-weight: 600; white-space: nowrap; }
-.taskbar .msg { color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
-.taskbar.done { background: var(--ok-weak); } .taskbar.done .msg { color: var(--ok); }
-.taskbar.failed { background: var(--no-weak); } .taskbar.failed .msg { color: var(--no); white-space: normal; }
-.taskbar .bar { width: 200px; height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; flex: none; }
-.taskbar .bar b { display: block; height: 100%; background: var(--accent); transition: width 300ms var(--ease); }
-.app-error { background: var(--no-weak); color: var(--no); justify-content: space-between; }
-main { flex: 1; min-width: 0; }
 
-@media (max-width: 760px) {
-  .app-header { gap: 12px; padding: 0 12px; }
-  .product { display: none; }
-  .text small { display: none; }
-  .taskbar .bar { width: 80px; }
+/* narrow screens: the rail becomes a top bar */
+@media (max-width: 900px) {
+  :host { grid-template-columns: 1fr; }
+  .rail { position: sticky; z-index: 20; height: auto; flex-direction: row; align-items: center; gap: 12px; padding: 8px 12px; border-right: 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .brand span, .brand { font-size: 14px; }
+  .steps ol { grid-auto-flow: column; }
+  .step { grid-template-columns: 22px auto; padding: 6px 8px; }
+  .step .note { display: none; }
+  .task { margin: 0; flex-basis: 100%; }
+  .app-error { padding-inline: 16px; }
 }
