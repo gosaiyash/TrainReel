@@ -293,7 +293,7 @@ describe('ReviewPage', () => {
     expect(dds).toContainEqual(['Text on screen', 'Not checked']);
     expect(dds).toContainEqual(['Orientation', 'Not checked']);
     expect(dds).toContainEqual(['Your decision', 'Not decided yet']);
-    expect(dds).toContainEqual(['Visual quality', 'Great · 6.0/10']);
+    expect(dds).toContainEqual(['Visual quality', 'Great (6.0 of 10)']);
   });
 
   it('splitId keeps the scene/piece suffix', () => {
