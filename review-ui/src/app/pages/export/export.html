@@ -1,106 +1,114 @@
 <div class="page">
-  <div class="page-title">
-    <h1>4 · Export your dataset</h1>
-    <p>Pick the video model you will train. TrainReel converts every approved and ready clip to the frame rate, size and
-      length that model needs, and writes the caption files and settings its trainer reads.</p>
-  </div>
+  <header class="page-title">
+    <h1>Export</h1>
+    <p>Converts approved and ready clips to the format your training tool expects, with a caption file next to each clip.</p>
+  </header>
 
-  <!-- ---------- target ---------- -->
-  <section class="card" aria-labelledby="target-title">
-    <h2 id="target-title">Which model will you train?</h2>
-    <div class="profiles" role="radiogroup" aria-labelledby="target-title">
-      @for (p of profiles(); track p.id) {
-        <button type="button" class="profile" role="radio" [attr.aria-checked]="profile() === p.id" (click)="profile.set(p.id)">
-          <b>{{ p.label }}</b>
-          <span><em>Size</em> {{ sizeText(p.eff.sizes) }}</span>
-          <span><em>Frame rate</em> {{ p.eff.fps ? p.eff.fps + ' fps' : 'same as the source' }}</span>
-          <span><em>Length</em> up to {{ p.eff.max }} frames{{ p.eff.seconds ? ' (' + (p.eff.seconds | number: '1.1-1') + ' s)' : '' }}</span>
-        </button>
-      }
-    </div>
+  <!-- ---------- model ---------- -->
+  <section class="section" aria-labelledby="model-title">
+    <h2 id="model-title">Model you will train</h2>
+    <table class="data models">
+      <thead><tr><th><span class="sr-only">Choose</span></th><th>Model</th><th>Size</th><th>Frame rate</th><th>Longest clip</th></tr></thead>
+      <tbody>
+        @for (p of profiles(); track p.id) {
+          <tr class="profile" [class.on]="profile() === p.id" (click)="profile.set(p.id)">
+            <td><input type="radio" name="profile" [id]="'p-' + p.id" [value]="p.id" [checked]="profile() === p.id" (change)="profile.set(p.id)" /></td>
+            <td><label [for]="'p-' + p.id">{{ p.label }}</label></td>
+            <td class="num">{{ sizeText(p.eff.sizes) }}</td>
+            <td class="num">{{ p.eff.fps ? p.eff.fps + ' fps' : 'Same as the source' }}</td>
+            <td class="num">{{ p.eff.max }} frames{{ p.eff.seconds ? ' (' + (p.eff.seconds | number: '1.1-1') + ' s)' : '' }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
 
     <label class="check">
       <input type="checkbox" [checked]="useCustom()" (change)="useCustom.set($any($event.target).checked)" />
-      <span><b>Change resolution, frame rate or length</b>
-        <span class="note">Leave a box empty to keep the model's value.</span></span>
+      <span>Use my own size, frame rate or length</span>
     </label>
     @if (useCustom()) {
-      <div class="row custom">
-        <label class="field"><span>Frame rate (fps)</span>
-          <input type="number" min="1" max="60" [placeholder]="chosen()?.fps ?? 'source'" [value]="custom().fps ?? ''" (input)="setCustom('fps', $any($event.target).value)" /></label>
-        <label class="field"><span>Max frames per clip</span>
-          <input type="number" min="5" max="257" [placeholder]="chosen()?.max ?? ''" [value]="custom().max_frames ?? ''" (input)="setCustom('max_frames', $any($event.target).value)" /></label>
-        <label class="field"><span>Width (px)</span>
-          <input type="number" min="64" step="16" placeholder="model's" [value]="custom().width ?? ''" (input)="setCustom('width', $any($event.target).value)" /></label>
-        <label class="field"><span>Height (px)</span>
-          <input type="number" min="64" step="16" placeholder="model's" [value]="custom().height ?? ''" (input)="setCustom('height', $any($event.target).value)" /></label>
+      <div class="custom">
+        <div class="setting">
+          <label class="label" for="c-fps">Frame rate</label>
+          <div class="control"><input id="c-fps" type="number" min="1" max="60" [placeholder]="chosen()?.fps ?? 'source'" [value]="custom().fps ?? ''" (input)="setCustom('fps', $any($event.target).value)" /> fps</div>
+        </div>
+        <div class="setting">
+          <label class="label" for="c-max">Longest clip</label>
+          <div class="control"><input id="c-max" type="number" min="5" max="257" [placeholder]="chosen()?.max ?? ''" [value]="custom().max_frames ?? ''" (input)="setCustom('max_frames', $any($event.target).value)" /> frames</div>
+        </div>
+        <div class="setting">
+          <div class="label">Size<small>Set both to change it</small></div>
+          <div class="control">
+            <input type="number" min="64" step="16" aria-label="Width in pixels" placeholder="width" [value]="custom().width ?? ''" (input)="setCustom('width', $any($event.target).value)" />
+            ×
+            <input type="number" min="64" step="16" aria-label="Height in pixels" placeholder="height" [value]="custom().height ?? ''" (input)="setCustom('height', $any($event.target).value)" /> px
+          </div>
+        </div>
+        <p class="note">Leave a box empty to keep the model's value. Frame counts are rounded down to {{ chosen()?.mult }}×N+1
+          and sizes to multiples of 16, which training tools require.</p>
       </div>
-      <p class="note">Trainers need a frame count of {{ chosen()?.mult }} × N + 1 and sides that are multiples of 16, so values are
-        rounded down to the nearest one that works. Set both width and height to change the size.</p>
     }
     @if (result(); as r) {
-      <p class="callout info">Clips will be <b>{{ sizeText(r.sizes) }}</b> at <b>{{ r.fps ? r.fps + ' fps' : 'the source frame rate' }}</b>,
-        up to <b>{{ r.max }} frames</b>{{ r.seconds ? ' (' + (r.seconds | number: '1.1-1') + ' s)' : '' }}. Shorter clips keep fewer frames;
-        clips too short for the minimum are skipped. Each clip is cropped from the center to fill the size.</p>
+      <p class="result-line">Each clip becomes <b>{{ sizeText(r.sizes) }}</b> at <b>{{ r.fps ? r.fps + ' fps' : 'the source frame rate' }}</b>,
+        up to <b class="nb">{{ r.max }} frames</b><span class="nb">{{ r.seconds ? ' (' + (r.seconds | number: '1.1-1') + ' s)' : '' }}</span>, cropped from the center.</p>
     }
   </section>
 
   <!-- ---------- export ---------- -->
-  <section class="card" aria-labelledby="go-title">
+  <section class="section" aria-labelledby="go-title">
     <h2 id="go-title">Export</h2>
-    <div class="row">
-      <label class="field name"><span>Dataset name</span>
-        <input type="text" [value]="name()" (input)="name.set($any($event.target).value)" /></label>
-      <button type="button" class="btn primary" [disabled]="ps.busy() || !ready() || !name().trim()" (click)="export()">
-        Export {{ ready() }} clip{{ ready() === 1 ? '' : 's' }}
-      </button>
+    <div class="setting">
+      <label class="label" for="ds-name">Dataset name<small>Exporting again updates it</small></label>
+      <div class="control">
+        <input id="ds-name" type="text" [value]="name()" (input)="name.set($any($event.target).value)" />
+        <button type="button" class="btn primary" [disabled]="ps.busy() || !ready() || !name().trim()" (click)="export()">
+          Export {{ ready() }} clip{{ ready() === 1 ? '' : 's' }}
+        </button>
+      </div>
     </div>
-    <p class="note">
-      @if (ready()) { Approved clips plus Ready clips you did not reject. Clips with a caption to check go in only after you approve them. }
-      @else { No clips are ready yet. Process footage in <a routerLink="/process">2 Process</a> and approve clips in <a routerLink="/review">3 Review</a>. }
-      Exporting again under the same name updates that dataset.
-    </p>
+    @if (!ready()) {
+      <p class="note">No clips are ready. Process footage in <a routerLink="/process">Process</a> and approve clips in <a routerLink="/review">Review</a>.</p>
+    }
     @if (lastExport(); as e) {
       <div class="done" aria-live="polite">
-        <p class="callout ok">Exported <b>{{ e.clips }}</b> clips to <code>{{ e.path }}</code>.
-          @if (e.changes; as c) {
-            Since the last export: {{ c.added.length }} added, {{ c.removed.length }} removed, {{ c.changed.length }} changed.
-          }
+        <p>Exported <b class="num">{{ e.clips }}</b> clips to <code>{{ e.path }}</code>.
+          @if (e.changes; as c) { Compared with the previous export: {{ c.added.length }} added, {{ c.removed.length }} removed, {{ c.changed.length }} changed. }
         </p>
-        <div class="row">
-          <button type="button" class="btn" (click)="ps.openFolder(e.path)">Open folder</button>
-          <button type="button" class="btn ghost" (click)="viewSummary(e.name)">View training summary</button>
+        <div class="actions-row">
+          <button type="button" class="btn" (click)="ps.openFolder(e.path)">Show in Explorer</button>
+          <button type="button" class="btn ghost" (click)="viewSummary(e.name)">Training summary</button>
         </div>
       </div>
     }
     <details class="inside">
-      <summary>What is in the folder?</summary>
-      <ul>
-        <li><code>videos/</code>: the clips (.mp4) with a caption file (.txt) of the same name</li>
-        <li><code>dataset.toml</code>: settings for musubi-tuner; <code>videos.txt</code> and <code>prompts.txt</code>: for finetrainers</li>
-        <li><code>ATTRIBUTION.md</code>: who to credit for each clip, and the license</li>
-        <li><code>TRAINING_CONTENT_SUMMARY.md</code>: a summary in the style of the EU AI Act template (a helper, not legal advice)</li>
-        <li><code>dataset.jsonl</code> and <code>VERSION</code>: a checksum for every clip, so you can tell exports apart</li>
-      </ul>
+      <summary>What the folder contains</summary>
+      <dl>
+        <dt><code>videos/</code></dt><dd>The clips (.mp4), each with a caption file (.txt) of the same name</dd>
+        <dt><code>dataset.toml</code></dt><dd>Settings for musubi-tuner</dd>
+        <dt><code>videos.txt</code>, <code>prompts.txt</code></dt><dd>Lists for finetrainers</dd>
+        <dt><code>ATTRIBUTION.md</code></dt><dd>Who to credit for each clip, and its license</dd>
+        <dt><code>TRAINING_CONTENT_SUMMARY.md</code></dt><dd>A summary in the shape of the EU AI Act template (a helper, not legal advice)</dd>
+        <dt><code>dataset.jsonl</code>, <code>VERSION</code></dt><dd>A checksum for every clip, to tell exports apart</dd>
+      </dl>
     </details>
   </section>
 
-  <!-- ---------- past exports ---------- -->
-  <section class="card" aria-labelledby="past-title">
-    <h2 id="past-title">Your exports</h2>
+  <!-- ---------- previous exports ---------- -->
+  <section class="section" aria-labelledby="past-title">
+    <h2 id="past-title">Previous exports</h2>
     @if (ps.project()?.datasets?.length) {
-      <table class="list">
-        <thead><tr><th>Name</th><th>Clips</th><th>Length</th><th>Model</th><th>Updated</th><th></th></tr></thead>
+      <table class="data list">
+        <thead><tr><th>Name</th><th class="num">Clips</th><th class="num">Length</th><th>Model</th><th>Updated</th><th><span class="sr-only">Actions</span></th></tr></thead>
         <tbody>
           @for (d of ps.project()!.datasets; track d.name) {
             <tr>
-              <td><b>{{ d.name }}</b> <small class="note" title="Changes whenever a clip or caption changes">v{{ d.version }}</small></td>
+              <td><b>{{ d.name }}</b> <span class="ver" title="Changes whenever a clip or caption changes">{{ d.version }}</span></td>
               <td class="num">{{ d.clips }}</td>
               <td class="num">{{ d.seconds / 60 | number: '1.1-1' }} min</td>
-              <td>{{ d.profile ? (ps.project()!.profiles[d.profile]?.label ?? d.profile) : '–' }}</td>
-              <td>{{ d.updated * 1000 | date: 'MMM d, HH:mm' }}</td>
+              <td>{{ d.profile ? (ps.project()!.profiles[d.profile]?.label ?? d.profile) : 'None' }}</td>
+              <td class="num">{{ d.updated * 1000 | date: 'MMM d, HH:mm' }}</td>
               <td class="acts">
-                <button type="button" class="btn small" (click)="ps.openFolder(d.path)">Open</button>
+                <button type="button" class="btn small" (click)="ps.openFolder(d.path)">Show</button>
                 @if (d.has_summary) { <button type="button" class="btn ghost small" (click)="viewSummary(d.name)">Summary</button> }
               </td>
             </tr>
@@ -108,7 +116,7 @@
         </tbody>
       </table>
     } @else {
-      <p class="note">Nothing exported yet.</p>
+      <p class="muted">Nothing exported yet.</p>
     }
   </section>
 </div>
@@ -118,7 +126,7 @@
     <div class="scrim" (click)="summary.set(null)"></div>
     <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sum-title">
       <header>
-        <h2 id="sum-title">Training summary · {{ s.name }}</h2>
+        <h2 id="sum-title">Training summary of {{ s.name }}</h2>
         <button type="button" class="btn ghost small" (click)="summary.set(null)">Close</button>
       </header>
       <pre>{{ s.markdown }}</pre>
