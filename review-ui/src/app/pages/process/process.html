@@ -1,155 +1,151 @@
 <div class="page">
-  <div class="page-title">
-    <h1>2 · Process the footage</h1>
-    <p>TrainReel cuts every video into short clips at each scene change, checks each clip's quality, and writes a
-      caption for it. You can change the rules and process again at any time: your approvals and edited captions are kept.</p>
-  </div>
+  <header class="page-title">
+    <h1>Process</h1>
+    <p>Cut the footage into clips at each scene change, score every clip, and write captions.
+      Processing again keeps your approvals and edited captions.</p>
+  </header>
 
-  <!-- ---------- cut and check ---------- -->
-  <section class="card" aria-labelledby="cut-title">
-    <h2 id="cut-title"><span class="n">A</span> Cut and check clips</h2>
-    <div class="row three">
-      <label class="field"><span>Shortest clip (seconds)</span>
-        <input type="number" min="0.5" max="60" step="0.5" [value]="clipMin()" (input)="clipMin.set(+$any($event.target).value)" />
-        <small>Shorter pieces are dropped.</small></label>
-      <label class="field"><span>Longest clip (seconds)</span>
-        <input type="number" min="1" max="60" step="0.5" [value]="clipMax()" (input)="clipMax.set(+$any($event.target).value)" />
-        <small>Longer scenes are cut into pieces of this length.</small></label>
+  <!-- ---------- cut and score ---------- -->
+  <section class="section" aria-labelledby="cut-title">
+    <h2 id="cut-title">Cut into clips</h2>
+    <div class="setting">
+      <div class="label">Clip length<small>Longer scenes are split</small></div>
+      <div class="control">
+        <input type="number" min="0.5" max="60" step="0.5" aria-label="Shortest clip in seconds" [value]="clipMin()" (input)="clipMin.set(+$any($event.target).value)" />
+        to
+        <input type="number" min="1" max="60" step="0.5" aria-label="Longest clip in seconds" [value]="clipMax()" (input)="clipMax.set(+$any($event.target).value)" />
+        seconds
+      </div>
     </div>
-    <label class="field"><span>Caption when a video has no caption file</span>
-      <input type="text" placeholder="e.g. a calm nature scene" [value]="defaultCaption()" (input)="defaultCaption.set($any($event.target).value)" />
-      <small>A .txt file next to a video (same name) gives its caption. AI captions (step B) are written on top.</small></label>
-    <label class="check">
-      <input type="checkbox" [checked]="useAi()" (change)="useAi.set($any($event.target).checked)" />
-      <span><b>Use AI quality checks</b> (visual quality, duplicates, rotated videos).
-        <span class="note">Needs an NVIDIA GPU. The first run downloads the image model (about 1.7 GB).</span></span>
-    </label>
-    <div class="row">
+    <div class="setting">
+      <label class="label" for="fallback">Fallback caption<small>For videos without a .txt caption file</small></label>
+      <div class="control"><input id="fallback" type="text" class="wide" placeholder="A calm nature scene" [value]="defaultCaption()" (input)="defaultCaption.set($any($event.target).value)" /></div>
+    </div>
+    <div class="setting">
+      <div class="label">Quality checks</div>
+      <label class="check">
+        <input type="checkbox" [checked]="useAi()" (change)="useAi.set($any($event.target).checked)" />
+        <span>Use the AI image model for visual quality, duplicates and rotated videos
+          <span class="note block">Needs an NVIDIA GPU. Downloads 1.7 GB the first time.</span></span>
+      </label>
+    </div>
+    <div class="actions-row">
       <button type="button" class="btn primary" [disabled]="ps.busy() || !footage()?.usable" (click)="process()">
-        {{ run() ? 'Process again' : 'Process footage' }}
+        {{ run() ? 'Process again' : 'Process ' + (footage()?.usable ?? 0) + ' videos' }}
       </button>
-      @if (!footage()?.usable) { <span class="note">Add videos with a license in <a routerLink="/sources">1 Sources</a> first.</span> }
-      @else { <span class="note">{{ footage()?.usable }} video{{ footage()?.usable === 1 ? '' : 's' }} will be processed.</span> }
+      @if (!footage()?.usable) { <span class="note">Add licensed videos in <a routerLink="/sources">Footage</a> first.</span> }
     </div>
 
     @if (run(); as r) {
-      <div class="stats-row">
-        <div class="stat"><b>{{ r.sources }}</b><span>source videos</span></div>
-        <div class="stat"><b>{{ r.clips }}</b><span>clips cut</span></div>
-        <div class="stat good"><b>{{ r.kept }}</b><span>ready</span></div>
-        <div class="stat" [class.warn]="r.needs_check"><b>{{ r.needs_check }}</b><span>need a caption check</span></div>
-        <div class="stat"><b>{{ r.clips - r.kept }}</b><span>filtered out</span></div>
-      </div>
+      <p class="summary">
+        <span class="num">{{ r.sources }}</span> videos became <span class="num">{{ r.clips }}</span> clips:
+        <span class="ok-text"><span class="num">{{ r.kept }}</span> ready</span>,
+        <span class="num">{{ r.clips - r.kept }}</span> filtered out@if (r.needs_check) {, <span class="warn-text"><span class="num">{{ r.needs_check }}</span> with a caption to check</span>}.
+      </p>
       @if (reasons().length) {
-        <div class="field">
-          <span>Why clips were filtered out <small class="note">(a clip can have more than one reason)</small></span>
-          <ul class="reasons">
+        <table class="data reasons">
+          <caption class="sr-only">Why clips were filtered out</caption>
+          <thead><tr><th>Filtered out because</th><th class="num">Clips</th><th class="barcol"><span class="sr-only">Share</span></th></tr></thead>
+          <tbody>
             @for (x of reasons(); track x.name) {
-              <li><span>{{ x.name }}</span><i><b [style.width.%]="(100 * x.n) / maxReason()"></b></i><em>{{ x.n }}</em></li>
+              <tr><td>{{ x.name }}</td><td class="num">{{ x.n }}</td><td class="barcol"><i><b [style.width.%]="(100 * x.n) / maxReason()"></b></i></td></tr>
             }
-          </ul>
-        </div>
+          </tbody>
+        </table>
+        <p class="note">A clip can fail more than one check.</p>
       }
     }
   </section>
 
   <!-- ---------- captions ---------- -->
-  <section class="card" aria-labelledby="cap-title">
-    <h2 id="cap-title"><span class="n">B</span> Write captions with AI</h2>
-    <p class="lede">A video AI looks at each clip and describes what happens. The title of the source video is kept in
-      front, so facts the AI cannot see (places, "timelapse") stay in the caption. You can edit any caption in Review.</p>
+  <section class="section" aria-labelledby="cap-title">
+    <h2 id="cap-title">Captions</h2>
+    <p>An AI model describes what happens in each ready clip. The video's title stays at the start, so names
+      and places are kept.</p>
     @if (run(); as r) {
-      <p><b>{{ r.captioned }}</b> clip{{ r.captioned === 1 ? ' has' : 's have' }} an AI caption · {{ r.kept }} clips are ready.</p>
+      <p><span class="num">{{ r.captioned }}</span> of <span class="num">{{ r.kept }}</span> ready clips have an AI caption.</p>
     }
     <label class="check">
       <input type="checkbox" [checked]="allClips()" (change)="allClips.set($any($event.target).checked)" />
-      <span>Also caption filtered-out clips (slower; useful if you plan to approve some of them anyway)</span>
+      <span>Also caption filtered-out clips</span>
     </label>
-    <div class="row">
+    <div class="actions-row">
       <button type="button" class="btn primary" [disabled]="ps.busy() || !run()" (click)="caption()">Write captions</button>
-      <span class="note">First time: downloads the caption model (about 8 GB). About 3-7 seconds per clip on a 6 GB GPU.</span>
+      <span class="note">Downloads 8 GB the first time. About 3 to 7 seconds per clip on a 6 GB GPU.</span>
     </div>
   </section>
 
   <!-- ---------- quality rules ---------- -->
-  <section class="card" aria-labelledby="rules-title">
-    <h2 id="rules-title"><span class="n">C</span> Quality rules</h2>
-    <p class="lede">Decide what counts as a good clip. Moving a slider shows the effect right away; nothing changes until you save.</p>
+  <section class="section" aria-labelledby="rules-title">
+    <h2 id="rules-title">Quality rules</h2>
+    <p>A clip is filtered out when it breaks a rule. Changes apply when you save.</p>
     <div class="rules">
       @for (r of rulesList; track r.key) {
-        <label class="rule">
-          <span class="rule-name">{{ r.name }} <b>{{ r.show(rules()[r.key]) }}</b></span>
-          <input type="range" [min]="r.min" [max]="r.max" [step]="r.step" [value]="rules()[r.key]"
-                 (input)="setRule(r.key, +$any($event.target).value)" [attr.aria-describedby]="'help-' + r.key" />
-          <small [id]="'help-' + r.key">{{ r.help }}</small>
-        </label>
+        <div class="setting rule">
+          <label class="label" [for]="'rule-' + r.key">{{ r.name }}<small>{{ r.help }}</small></label>
+          <div class="control">
+            <input type="range" [id]="'rule-' + r.key" [min]="r.min" [max]="r.max" [step]="r.step" [value]="rules()[r.key]"
+                   (input)="setRule(r.key, +$any($event.target).value)" />
+            <output class="value num" [for]="'rule-' + r.key">{{ r.show(rules()[r.key]) }}</output>
+          </div>
+        </div>
       }
     </div>
     @if (rulePreview(); as p) {
-      <p class="callout info" aria-live="polite">With these rules: <b>{{ p.kept }}</b> of {{ p.clips }} clips ready,
-        {{ p.needs_check }} with a caption to check (now: {{ run()?.kept }} ready).</p>
+      <p class="preview-line" aria-live="polite">With these rules <b class="num">{{ p.kept }}</b> of {{ p.clips }} clips are ready
+        (now {{ run()?.kept }})@if (p.needs_check) {, {{ p.needs_check }} with a caption to check}.</p>
     }
-    <div class="row">
+    <div class="actions-row">
       <button type="button" class="btn primary" [disabled]="!rulesChanged() || !run() || ps.busy()" (click)="saveRules()">Save rules</button>
       <button type="button" class="btn ghost" (click)="resetRules()">Reset to recommended</button>
-      @if (!run()) { <span class="note">Process footage first to see the effect.</span> }
+      @if (!run()) { <span class="note">Process footage first.</span> }
     </div>
   </section>
 
   <!-- ---------- goal ---------- -->
-  <section class="card" aria-labelledby="goal-title">
-    <h2 id="goal-title"><span class="n">D</span> How much footage do you need?</h2>
-    <div class="row">
-      <label class="field goal"><span>Clips you want to train on</span>
-        <input type="number" min="1" step="10" [value]="target()" (input)="target.set(+$any($event.target).value)" (change)="saveGoal()" /></label>
+  <section class="section" aria-labelledby="goal-title">
+    <h2 id="goal-title">How much footage you need</h2>
+    <div class="setting">
+      <label class="label" for="goal">Clips you want</label>
+      <div class="control"><input id="goal" type="number" min="1" step="10" [value]="target()" (input)="target.set(+$any($event.target).value)" (change)="saveGoal()" /></div>
+    </div>
+    <p class="goal-text">
       @if (run(); as r) {
         @if (r.estimate.kept_per_video) {
-          <p class="goal-text">So far each video gives about <b>{{ r.estimate.kept_per_video | number: '1.1-1' }}</b> ready clips
-            ({{ r.estimate.keep_rate | percent }} of all clips).
-            @if (moreVideos() === 0) { You have enough footage for {{ target() }} clips. }
-            @else { For {{ target() }} clips you need about <b>{{ moreVideos() }}</b> more videos. }</p>
-        } @else {
-          <p class="goal-text">No ready clips yet, so there is nothing to estimate from.</p>
-        }
-      } @else {
-        <p class="goal-text">Process some footage first: the estimate is based on how many of your clips pass the checks.</p>
-      }
-    </div>
+          Each video gives about <b class="num">{{ r.estimate.kept_per_video | number: '1.1-1' }}</b> ready clips so far.
+          @if (moreVideos() === 0) { You have enough footage for {{ target() }} clips. }
+          @else { For {{ target() }} clips you need about <b class="num">{{ moreVideos() }}</b> more videos. }
+        } @else { No ready clips yet, so there is nothing to estimate from. }
+      } @else { Process some footage first; the estimate comes from how many of your clips pass. }
+    </p>
   </section>
 
   <!-- ---------- advanced ---------- -->
-  <details class="card advanced">
-    <summary>Advanced tools</summary>
+  <details class="section advanced">
+    <summary><h2>Advanced</h2></summary>
     <div class="tool">
-      <div><b>Update quality checks</b><p class="note">Adds the newest checks (text on screen, rotation) to clips processed with an older version. Keeps your work.</p></div>
+      <div><b>Update quality checks</b><p class="note">Adds the newest checks to clips processed by an older version. Keeps your work.</p></div>
       <button type="button" class="btn" [disabled]="ps.busy() || !run()" (click)="ps.startJob('rescore')">Update</button>
     </div>
     <div class="tool">
-      <div><b>Speed test</b><p class="note">Processes your footage once more in a separate folder and measures clips per hour and memory use.</p></div>
+      <div><b>Speed test</b><p class="note">Processes the footage again in a separate folder and measures clips per hour and memory.</p></div>
       <button type="button" class="btn" [disabled]="ps.busy() || !footage()?.usable" (click)="ps.startJob('bench')">Run</button>
     </div>
     @if (result('bench'); as b) {
-      <div class="stats-row">
-        <div class="stat"><b>{{ b.clips_per_hour | number }}</b><span>clips per hour</span></div>
-        <div class="stat"><b>{{ b.peak_vram_mb / 1024 | number: '1.1-1' }} GB</b><span>graphics memory</span></div>
-        <div class="stat"><b>{{ b.total_s | number: '1.0-0' }} s</b><span>for {{ b.clips }} clips</span></div>
-      </div>
+      <p class="result">{{ b.clips_per_hour | number }} clips per hour, {{ b.peak_vram_mb / 1024 | number: '1.1-1' }} GB of graphics memory,
+        {{ b.clips }} clips in {{ b.total_s | number: '1.0-0' }} seconds.</p>
     }
     <div class="tool">
-      <div><b>Scene-cut accuracy test</b><p class="note">Joins your ready clips into test videos with known cuts and fades, then checks how cleanly they are cut apart.</p></div>
+      <div><b>Scene-cut test</b><p class="note">Joins ready clips into test videos with known cuts and fades, then checks the cutting.</p></div>
       <button type="button" class="btn" [disabled]="ps.busy() || !run()" (click)="ps.startJob('shoteval')">Run</button>
     </div>
     @if (result('shoteval'); as e) {
-      <div class="stats-row">
-        <div class="stat" [class.good]="e.montage_pct === 0"><b>{{ e.montage_pct }}%</b><span>clips mixing two scenes</span></div>
-        <div class="stat"><b>{{ e.blended_edge_pct }}%</b><span>clips starting mid-fade</span></div>
-        <div class="stat"><b>{{ e.recall | percent }}</b><span>scene changes found</span></div>
-        <div class="stat"><b>{{ e.footage_kept_pct }}%</b><span>footage kept</span></div>
-      </div>
+      <p class="result">{{ e.recall | percent }} of scene changes found. {{ e.montage_pct }}% of clips mix two scenes,
+        {{ e.blended_edge_pct }}% start mid-fade, {{ e.footage_kept_pct }}% of footage kept.</p>
     }
   </details>
 
   <div class="next">
-    <a class="btn primary" routerLink="/review">Next: review the clips →</a>
+    <a class="btn primary" routerLink="/review">Continue to Review</a>
   </div>
 </div>
