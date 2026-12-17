@@ -28,12 +28,13 @@ const button = (el: HTMLElement, label: string) =>
 afterEach(() => http.verify());
 
 describe('Sources page', () => {
-  it('lists footage with plain license names and counts', async () => {
+  it('lists footage with short license names, plain meanings on hover, and counts', async () => {
     const { el } = await render(Sources);
-    expect(text(el.querySelector('.stats-row'))).toMatch(/2\s*ready to use/);
-    expect(text(el.querySelector('.list'))).toContain('Your own footage');
-    expect(text(el.querySelector('.list'))).toContain('Free with credit, share alike (CC BY-SA 3.0)');
-    expect(text(el.querySelector('.list'))).toContain('No license');
+    expect(text(el.querySelector('.summary'))).toMatch(/3\s*videos, 30\s*MB\. 2\s*usable, 1\s*without a license\./);
+    expect(text(el.querySelector('.list'))).toContain('Yours');
+    expect(text(el.querySelector('.list'))).toContain('CC BY-SA 3.0');
+    expect(el.querySelectorAll('.list tbody td')[6].getAttribute('title')).toBe('Free with credit, share alike (CC BY-SA 3.0)');
+    expect(text(el.querySelector('.list'))).toContain('None');
   });
 
   it('licenses own footage only after the user confirms', async () => {
@@ -52,7 +53,7 @@ describe('Sources page', () => {
     button(el, 'Sea and waves').click();
     page.maxVideos.set(5);
     await fixture.whenStable();
-    button(el, "Check what's available").click();
+    button(el, 'Check availability').click();
     expect(http.expectOne('/api/settings').request.body.fetch.categories).toEqual(['Videos of waterfalls', 'Videos of the sea']);
     const job = http.expectOne('/api/jobs').request.body;
     expect(job).toEqual({ kind: 'preview_commons', params: { categories: ['Videos of waterfalls', 'Videos of the sea'], max_videos: 5, max_mb: 500 } });
@@ -74,7 +75,7 @@ describe('Process page', () => {
 
   it('shows the results and why clips were filtered out, in plain words', async () => {
     const { el } = await render(Process);
-    expect(text(el.querySelector('.stats-row'))).toMatch(/15\s*ready/);
+    expect(text(el.querySelector('.summary'))).toMatch(/10\s*videos became 40\s*clips: 15\s*ready, 25\s*filtered out, 3\s*with a caption to check\./);
     expect(text(el.querySelector('.reasons'))).toMatch(/Same as another clip\s*12/);
     expect(text(el.querySelector('.goal-text'))).toContain('about 1.5 ready clips');
     expect(text(el.querySelector('.goal-text'))).toContain('about 124 more videos'); // 200 / 1.5 = 134 - 10 already
@@ -88,7 +89,7 @@ describe('Process page', () => {
     expect(preview.request.body.thresholds.min_aesthetic).toBe(6);
     preview.flush({ kept: 5, clips: 40, needs_check: 1, reasons: {} });
     await fixture.whenStable();
-    expect(text(el.querySelector('.callout.info'))).toContain('5 of 40 clips ready');
+    expect(text(el.querySelector('.preview-line'))).toMatch(/5\s*of 40 clips are ready/);
     button(el, 'Save rules').click();
     http.expectOne('/api/filters').flush({ kept: 5 });
     http.expectOne('/api/project').flush(fakeProject());
@@ -103,8 +104,8 @@ describe('Export page', () => {
     const wan = text(el.querySelector('.profile'));
     expect(wan).toContain('832×480, 480×832, 624×624');
     expect(wan).toContain('16 fps');
-    expect(wan).toContain('up to 81 frames (5.1 s)');
-    expect(text(el.querySelectorAll('.profile')[2])).toContain('same as the source');
+    expect(wan).toContain('81 frames (5.1 s)');
+    expect(text(el.querySelectorAll('.profile')[2])).toContain('Same as the source');
   });
 
   it('rounds custom values the way trainers need', () => {
@@ -116,11 +117,11 @@ describe('Export page', () => {
   it('exports with the chosen model and custom settings, and lists past exports', async () => {
     const { fixture, el, page } = await render(Export);
     expect(text(el.querySelector('.list'))).toContain('dataset');
-    button(el, 'LTX-Video').click();
+    (el.querySelector('#p-ltx') as HTMLInputElement).click();
     page.useCustom.set(true);
     page.setCustom('fps', '12');
     await fixture.whenStable();
-    expect(text(el.querySelector('.callout.info'))).toContain('12 fps');
+    expect(text(el.querySelector('.result-line'))).toContain('12 fps');
     button(el, 'Export 12 clips').click();
     const save = http.expectOne('/api/settings');
     expect(save.request.body.export).toEqual({ name: 'dataset', profile: 'ltx', custom: { fps: 12 } });
