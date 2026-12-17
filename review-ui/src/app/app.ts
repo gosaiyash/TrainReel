@@ -17,10 +17,10 @@ export class App {
   readonly steps = computed(() => {
     const p = this.ps.project();
     return [
-      { path: '/sources', n: 1, name: 'Sources', note: p ? `${p.footage.usable} videos` : '' },
-      { path: '/process', n: 2, name: 'Process', note: p?.run ? `${p.run.clips} clips` : 'Not yet' },
-      { path: '/review', n: 3, name: 'Review', note: p?.run ? `${p.run.needs_check} to check` : '' },
-      { path: '/export', n: 4, name: 'Export', note: p?.run ? `${p.run.ready_to_export} ready` : '' },
+      { path: '/sources', n: 1, name: 'Footage', note: p ? `${p.footage.usable}` : '', hint: 'usable videos' },
+      { path: '/process', n: 2, name: 'Process', note: p?.run ? `${p.run.clips}` : '', hint: 'clips' },
+      { path: '/review', n: 3, name: 'Review', note: p?.run?.needs_check ? `${p.run.needs_check}` : '', hint: 'clips to check' },
+      { path: '/export', n: 4, name: 'Export', note: p?.run ? `${p.run.ready_to_export}` : '', hint: 'clips ready' },
     ];
   });
 
