@@ -16,7 +16,7 @@ export function effective(p: Profile, c: Custom) {
 }
 
 export const sizeText = (sizes: [number, number][] | null) =>
-  sizes ? sizes.map(([w, h]) => `${w}×${h}`).join(', ') : 'same as the source';
+  sizes ? sizes.map(([w, h]) => `${w}×${h}`).join(', ') : 'Same as the source';
 
 /** Step 4: export the approved clips in the format a trainer expects. */
 @Component({
