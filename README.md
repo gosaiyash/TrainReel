@@ -1,17 +1,28 @@
-# Video Data Engine (VDE)
+# TrainReel
 
-Turn a folder of footage you own or licensed into a **license-clean, scored, captioned,
-trainer-ready video LoRA dataset**, on a 6 GB consumer GPU (tested on a GTX 1060).
+Turn footage you own or licensed into a **license-clean, scored, captioned, trainer-ready dataset**
+for fine-tuning video AI models (Wan, HunyuanVideo, LTX-Video, CogVideoX), on a 6 GB consumer GPU
+(tested on a GTX 1060). Python package: `vde` (video data engine).
 
-See [PLAN.md](PLAN.md) for the development and testing plan, and `BENCHMARK.md` (made by
-`vde bench`) for measured speed and VRAM.
+![Reviewing clips in TrainReel](docs/media/demo-review.gif)
+
+**[Watch the full 2-minute demo (MP4)](docs/media/demo.mp4)**: a real run from three Commons videos to an
+exported dataset, recorded from the app. Waiting for processing and AI captions is sped up, nothing is cut.
+
+| 1. Footage | 2. Process |
+|---|---|
+| ![Footage: your folder and Wikimedia Commons](docs/media/01-footage.png) | ![Process: clip length, quality checks, results](docs/media/02-process.png) |
+| **3. Review** | **4. Export** |
+| ![Review: contact sheet and clip inspector](docs/media/03-review.png) | ![Export: model, size, frame rate and length](docs/media/04-export.png) |
+
+See [PLAN.md](PLAN.md) for the development and testing plan, and [BENCHMARK.md](BENCHMARK.md) for
+measured speed and memory.
 
 ## Setup
 
 ```powershell
 py -3.12 -m venv .venv
-.venv\Scripts\python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cu126
-.venv\Scripts\python -m pip install open_clip_torch opencv-python-headless scenedetect numpy pillow psutil pytest transformers accelerate num2words transnetv2-pytorch
+.venv\Scripts\python -m pip install -r requirements.txt
 cd review-ui; npm install; npx ng build; cd ..
 ```
 
@@ -26,7 +37,7 @@ LAION aesthetic head (~3 KB) once.
 
 Opens TrainReel at http://127.0.0.1:8765, a project in the folder `my_project` (created if missing). Four steps:
 
-1. **Sources**: pick your footage folder (folder browser), give your own videos a license ("My own footage",
+1. **Footage**: pick your footage folder (folder browser), give your own videos a license ("My own footage",
    CC0, CC BY, ...) after confirming you have the rights, and/or download free videos from Wikimedia Commons by
    topic (check what is available first, then download).
 2. **Process**: clip length (shortest/longest), a fallback caption, AI checks on/off, then *Process footage*;
