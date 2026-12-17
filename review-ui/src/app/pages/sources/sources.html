@@ -1,137 +1,141 @@
 <div class="page">
-  <div class="page-title">
-    <h1>1 · Choose your footage</h1>
-    <p>TrainReel only uses videos you have the right to use. Bring your own videos, download free ones from
-      Wikimedia Commons, or both: everything in your footage folder is processed together.</p>
-  </div>
+  <header class="page-title">
+    <h1>Footage</h1>
+    <p>Use videos you filmed or have the rights to, free videos from Wikimedia Commons, or both.</p>
+  </header>
 
-  <div class="cols">
-    <!-- ---------- own footage ---------- -->
-    <section class="card" aria-labelledby="own-title">
-      <h2 id="own-title">Your own videos</h2>
-      @if (footage(); as f) {
-        <div class="field">
-          <span>Footage folder</span>
-          <div class="path-row">
-            <code class="path" [attr.title]="f.dir">{{ f.dir }}</code>
-            <button type="button" class="btn" (click)="picking.set(true)">Browse…</button>
-            @if (f.exists) { <button type="button" class="btn ghost" (click)="ps.openFolder(f.dir)">Open</button> }
-          </div>
-          <small>Videos in this folder and its subfolders are used (mp4, mov, mkv, webm, avi, ogv).
-            @if (!f.exists) { This folder does not exist yet: pick one, or download videos from Wikimedia Commons into it. }</small>
+  <!-- ---------- own folder ---------- -->
+  <section class="section" aria-labelledby="own-title">
+    <h2 id="own-title">Your folder</h2>
+    @if (footage(); as f) {
+      <div class="setting">
+        <div class="label">Footage folder<small>Subfolders are included</small></div>
+        <div class="control">
+          <code class="path" [attr.title]="f.dir">{{ f.dir }}</code>
+          <button type="button" class="btn" (click)="picking.set(true)">Browse…</button>
+          @if (f.exists) { <button type="button" class="btn ghost" (click)="ps.openFolder(f.dir)">Show in Explorer</button> }
         </div>
+      </div>
 
-        <div class="stats-row">
-          <div class="stat"><b>{{ f.count }}</b><span>videos</span></div>
-          <div class="stat"><b>{{ f.size_mb | number: '1.0-0' }}</b><span>MB</span></div>
-          <div class="stat good"><b>{{ f.usable }}</b><span>ready to use</span></div>
-          <div class="stat" [class.warn]="missing()"><b>{{ missing() }}</b><span>without a license</span></div>
-        </div>
+      <p class="summary">
+        @if (f.count) {
+          <span class="num">{{ f.count }}</span> video{{ f.count === 1 ? '' : 's' }}, <span class="num">{{ f.size_mb | number: '1.0-0' }}</span> MB.
+          <span class="ok-text"><span class="num">{{ f.usable }}</span> usable</span>@if (missing()) {, <span class="warn-text"><span class="num">{{ missing() }}</span> without a license</span>}.
+        } @else if (f.exists) {
+          No videos in this folder yet.
+        } @else {
+          This folder doesn't exist yet. Choose another one, or download videos below and it will be created.
+        }
+      </p>
 
-        @if (missing()) {
-          <div class="license-box">
-            <p class="callout warn">{{ missing() }} video{{ missing() === 1 ? ' has' : 's have' }} no license, so
-              {{ missing() === 1 ? 'it is' : 'they are' }} skipped. If you filmed them yourself or may use them, say so here.</p>
-            <label class="field">
-              <span>License for the videos without one</span>
-              <select [value]="license()" (change)="license.set($any($event.target).value)">
+      @if (missing()) {
+        <div class="needs" aria-labelledby="lic-title">
+          <h3 id="lic-title">{{ missing() }} video{{ missing() === 1 ? ' has' : 's have' }} no license</h3>
+          <p class="muted">They are skipped. If you filmed them or may use them, set their license here.</p>
+          <div class="setting">
+            <label class="label" for="lic">License</label>
+            <div class="control">
+              <select id="lic" [value]="license()" (change)="license.set($any($event.target).value)">
                 @for (l of ownLicenses; track l.id) { <option [value]="l.id">{{ l.name }}</option> }
               </select>
-            </label>
-            <label class="field">
-              <span>Owner or author name</span>
-              <input type="text" placeholder="Shown in the credits (ATTRIBUTION.md)" [value]="author()" (input)="author.set($any($event.target).value)" />
-            </label>
-            <label class="check">
-              <input type="checkbox" [checked]="confirmed()" (change)="confirmed.set($any($event.target).checked)" />
-              <span>I confirm I own these videos or have the right to use them to train AI models.</span>
-            </label>
+            </div>
+          </div>
+          <div class="setting">
+            <label class="label" for="author">Credit as<small>Shown in the export's credits</small></label>
+            <div class="control"><input id="author" type="text" [value]="author()" (input)="author.set($any($event.target).value)" /></div>
+          </div>
+          <label class="check">
+            <input type="checkbox" [checked]="confirmed()" (change)="confirmed.set($any($event.target).checked)" />
+            <span>I own these videos or have the right to use them to train AI models.</span>
+          </label>
+          <div>
             <button type="button" class="btn primary" [disabled]="!confirmed()" (click)="applyLicense()">
               Apply to {{ missing() }} video{{ missing() === 1 ? '' : 's' }}
             </button>
           </div>
-        }
-
-        @if (f.videos.length) {
-          <table class="list">
-            <thead><tr><th>Video</th><th>Size</th><th>License</th><th title="A .txt file with the same name gives the caption">Caption file</th></tr></thead>
-            <tbody>
-              @for (v of videos(); track v.name) {
-                <tr>
-                  <td class="name" [attr.title]="v.name">{{ v.name }}</td>
-                  <td class="num">{{ v.size_mb | number: '1.0-1' }} MB</td>
-                  <td><span class="lic" [class.bad]="!v.usable">{{ v.usable ? licenseName(v.license) : (v.license ? 'Not allowed: ' + v.license : 'No license') }}</span></td>
-                  <td>{{ v.has_caption ? 'Yes' : '–' }}</td>
-                </tr>
-              }
-            </tbody>
-          </table>
-          @if (f.videos.length > 10) {
-            <button type="button" class="btn ghost small" (click)="showAll.set(!showAll())">
-              {{ showAll() ? 'Show fewer' : 'Show all ' + f.videos.length }}
-            </button>
-          }
-        }
-      } @else {
-        <p class="note">Loading…</p>
-      }
-    </section>
-
-    <!-- ---------- Wikimedia Commons ---------- -->
-    <section class="card" aria-labelledby="commons-title">
-      <h2 id="commons-title">Free videos from Wikimedia Commons</h2>
-      <p class="lede">Openly licensed videos only (public domain, CC0, CC BY, CC BY-SA). Each one is checked before
-        download: allowed license, 3 s to 5 min long, under 200 MB, at least 480p. Authors are credited automatically.</p>
-
-      <div class="field">
-        <span>Topics</span>
-        <div class="chips-pick">
-          @for (t of topics; track t.category) {
-            <button type="button" class="pick" [attr.aria-pressed]="categories().includes(t.category)" (click)="toggle(t.category)">{{ t.name }}</button>
-          }
-          @for (c of customCats(); track c) {
-            <button type="button" class="pick" aria-pressed="true" [attr.title]="'Remove ' + c" (click)="toggle(c)">{{ c }} ✕</button>
-          }
-        </div>
-      </div>
-      <div class="field">
-        <span>Other Commons category</span>
-        <div class="row">
-          <input class="text-input grow" type="text" placeholder="e.g. Videos of horses" [value]="custom()"
-                 (input)="custom.set($any($event.target).value)" (keydown.enter)="addCustom()" />
-          <button type="button" class="btn" [disabled]="!custom().trim()" (click)="addCustom()">Add</button>
-        </div>
-        <small>Any category name from commons.wikimedia.org. Large categories can take a minute to search.</small>
-      </div>
-      <div class="row two">
-        <label class="field"><span>Videos at most</span>
-          <input type="number" min="1" max="500" [value]="maxVideos()" (input)="maxVideos.set(+$any($event.target).value)" /></label>
-        <label class="field"><span>Total size at most (MB)</span>
-          <input type="number" min="10" step="50" [value]="maxMb()" (input)="maxMb.set(+$any($event.target).value)" /></label>
-      </div>
-      <div class="row">
-        <button type="button" class="btn" [disabled]="ps.busy() || !categories().length" (click)="check()">Check what's available</button>
-        <button type="button" class="btn primary" [disabled]="ps.busy() || !categories().length" (click)="download()">Download</button>
-      </div>
-
-      @if (preview(); as r) {
-        <div class="preview" aria-live="polite">
-          <p><b>{{ r.chosen }}</b> video{{ r.chosen === 1 ? '' : 's' }} ({{ r.chosen_mb | number: '1.0-0' }} MB) would be downloaded,
-            out of {{ r.found }} found.</p>
-          @if (entries(r.licenses).length) {
-            <p class="note">Licenses: @for (l of entries(r.licenses); track l[0]; let last = $last) {{{ licenseName(l[0]) }} × {{ l[1] }}{{ last ? '' : ', ' }}}</p>
-          }
-          @if (entries(r.skipped).length) {
-            <p class="note">Skipped: @for (s of entries(r.skipped); track s[0]; let last = $last) {{{ skipNames[s[0]] ?? s[0] }} × {{ s[1] }}{{ last ? '' : ', ' }}}</p>
-          }
         </div>
       }
-      <p class="note">Downloads go to the <code>commons</code> folder inside your footage folder.</p>
-    </section>
-  </div>
+
+      @if (f.videos.length) {
+        <table class="data list">
+          <thead><tr><th>Video</th><th class="num">Size</th><th>License</th><th>Caption file</th></tr></thead>
+          <tbody>
+            @for (v of videos(); track v.name) {
+              <tr>
+                <td class="name" [attr.title]="v.name">{{ v.name }}</td>
+                <td class="num">{{ v.size_mb | number: '1.0-1' }} MB</td>
+                <td [attr.title]="licenseName(v.license)">
+                  <span [class.ok-text]="v.usable" [class.warn-text]="!v.usable">{{ v.usable ? licenseShort(v.license) : (v.license ? v.license + ' (not allowed)' : 'None') }}</span>
+                </td>
+                <td>{{ v.has_caption ? 'Yes' : 'No' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        @if (f.videos.length > 10) {
+          <div><button type="button" class="btn ghost small" (click)="showAll.set(!showAll())">
+            {{ showAll() ? 'Show fewer' : 'Show all ' + f.videos.length }}
+          </button></div>
+        }
+      }
+    } @else {
+      <p class="muted">Loading…</p>
+    }
+  </section>
+
+  <!-- ---------- Wikimedia Commons ---------- -->
+  <section class="section" aria-labelledby="commons-title">
+    <h2 id="commons-title">Wikimedia Commons</h2>
+    <p>Downloads openly licensed videos that are 3 seconds to 5 minutes long, under 200 MB and at least 480p.
+      Authors are credited in every export.</p>
+
+    <div class="setting">
+      <div class="label" id="topics-label">Topics</div>
+      <div class="control topics" role="group" aria-labelledby="topics-label">
+        @for (t of topics; track t.category) {
+          <button type="button" class="pick" [attr.aria-pressed]="categories().includes(t.category)" (click)="toggle(t.category)">{{ t.name }}</button>
+        }
+        @for (c of customCats(); track c) {
+          <button type="button" class="pick" aria-pressed="true" [attr.aria-label]="'Remove ' + c" (click)="toggle(c)">{{ c }}<span aria-hidden="true">×</span></button>
+        }
+      </div>
+    </div>
+    <div class="setting">
+      <label class="label" for="cat">Other category<small>Any category name on commons.wikimedia.org</small></label>
+      <div class="control">
+        <input id="cat" type="text" class="grow" placeholder="Videos of horses" [value]="custom()"
+               (input)="custom.set($any($event.target).value)" (keydown.enter)="addCustom()" />
+        <button type="button" class="btn" [disabled]="!custom().trim()" (click)="addCustom()">Add</button>
+      </div>
+    </div>
+    <div class="setting">
+      <div class="label">Limit</div>
+      <div class="control">
+        <input type="number" min="1" max="500" aria-label="Most videos" [value]="maxVideos()" (input)="maxVideos.set(+$any($event.target).value)" /> videos
+        <input type="number" min="10" step="50" aria-label="Most megabytes" [value]="maxMb()" (input)="maxMb.set(+$any($event.target).value)" /> MB
+      </div>
+    </div>
+    <div class="actions-row">
+      <button type="button" class="btn" [disabled]="ps.busy() || !categories().length" (click)="check()">Check availability</button>
+      <button type="button" class="btn primary" [disabled]="ps.busy() || !categories().length" (click)="download()">Download</button>
+      <span class="note">Saved to the <code>commons</code> folder inside your footage folder.</span>
+    </div>
+
+    @if (preview(); as r) {
+      <div class="preview" aria-live="polite">
+        <p><b class="num">{{ r.chosen }}</b> of {{ r.found }} videos found can be downloaded (<span class="num">{{ r.chosen_mb | number: '1.0-0' }}</span> MB).</p>
+        @if (entries(r.licenses).length) {
+          <p class="muted">Licenses: @for (l of entries(r.licenses); track l[0]; let last = $last) {{{ licenseShort(l[0]) }} ({{ l[1] }}){{ last ? '.' : ', ' }}}</p>
+        }
+        @if (entries(r.skipped).length) {
+          <p class="muted">Skipped: @for (s of entries(r.skipped); track s[0]; let last = $last) {{{ skipNames[s[0]] ?? s[0] }} ({{ s[1] }}){{ last ? '.' : ', ' }}}</p>
+        }
+      </div>
+    }
+  </section>
 
   <div class="next">
-    <a class="btn primary" routerLink="/process">Next: process the footage →</a>
+    <a class="btn primary" routerLink="/process">Continue to Process</a>
   </div>
 </div>
 
