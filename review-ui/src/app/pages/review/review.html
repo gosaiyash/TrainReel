@@ -1,41 +1,38 @@
 @let c = counts();
-<div class="page-head">
+<header class="head">
   <div>
-    <h1>Review clips</h1>
-    <p class="lede">Approve the clips you want to train on. Clips marked <em>Ready</em> are exported unless you reject them.</p>
+    <h1>Review</h1>
+    <p class="muted">Ready clips are exported unless you reject them. Approve a filtered-out clip to include it anyway.</p>
   </div>
-  <div class="progress" role="progressbar" aria-label="Reviewed in this view"
+  <div class="progress" role="progressbar" aria-label="Clips decided in this view"
        [attr.aria-valuenow]="progress()" aria-valuemin="0" aria-valuemax="100">
-    <span>{{ progress() }}% reviewed · <span class="ok">{{ c.accepted }} approved</span> · <span class="no">{{ c.rejected }} rejected</span></span>
+    <span class="num">{{ decided() }} of {{ visible().length }} decided</span>
     <i><b [style.width.%]="progress()"></b></i>
   </div>
-</div>
+</header>
 
 <div class="toolbar">
   <nav class="tabs" aria-label="Which clips to show">
     @for (v of views; track v) {
       <button type="button" class="tab" [class.active]="view() === v" [attr.aria-pressed]="view() === v" (click)="setView(v)">
-        {{ viewNames[v] }} <span class="count">{{ c[v] }}</span>
+        {{ viewNames[v] }} <span class="count num">{{ c[v] }}</span>
       </button>
     }
   </nav>
   <label class="search">
     <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" /><path d="M10.5 10.5L14 14" /></svg>
-    <input id="search" type="search" placeholder="Search name or caption  ( / )" aria-label="Search clips"
+    <input id="search" type="search" placeholder="Search names and captions" aria-label="Search clips" aria-keyshortcuts="/"
            [value]="query()" (input)="setQuery($any($event.target).value)" />
   </label>
-  <label class="select">
-    <span class="sr-only">Sort</span>
-    <select aria-label="Sort clips" [value]="sort()" (change)="setSort($any($event.target).value)">
-      <option value="order">In video order</option>
-      <option value="aesthetic">Best visual quality first</option>
-      <option value="match">Least accurate caption first</option>
-      <option value="length">Longest first</option>
-    </select>
-  </label>
-  <div class="bulk" title="Approves every Ready clip you have not decided on yet whose visual quality is at least this value">
-    <label for="bulk-min">Approve all Ready clips with visual quality ≥</label>
-    <input id="bulk-min" type="number" step="0.1" min="0" max="10" [value]="bulkMin()" (input)="bulkMin.set(+$any($event.target).value)" />
+  <select class="input" aria-label="Sort clips" [value]="sort()" (change)="setSort($any($event.target).value)">
+    <option value="order">Video order</option>
+    <option value="aesthetic">Best quality first</option>
+    <option value="match">Weakest caption first</option>
+    <option value="length">Longest first</option>
+  </select>
+  <div class="bulk">
+    <label for="bulk-min">Approve ready clips with quality from</label>
+    <input id="bulk-min" class="input num" type="number" step="0.1" min="0" max="10" [value]="bulkMin()" (input)="bulkMin.set(+$any($event.target).value)" />
     <button type="button" class="btn" (click)="bulkAccept()">Approve</button>
   </div>
 </div>
@@ -43,7 +40,7 @@
 @if (error()) {
   <div class="banner" role="alert">
     <span>{{ error() }}</span>
-    <button type="button" class="btn ghost" (click)="error.set(''); load()">Retry</button>
+    <button type="button" class="btn ghost small" (click)="error.set(''); load()">Retry</button>
   </div>
 }
 
@@ -56,12 +53,12 @@
     } @else if (!clips().length) {
       <div class="empty">
         <p class="empty-title">No clips yet</p>
-        <p>Add footage in <a routerLink="/sources">1 Sources</a>, then process it in <a routerLink="/process">2 Process</a>.</p>
+        <p>Add videos in <a routerLink="/sources">Footage</a>, then cut them into clips in <a routerLink="/process">Process</a>.</p>
       </div>
     } @else if (!visible().length) {
       <div class="empty">
         <p class="empty-title">No clips here</p>
-        <p>{{ query() ? 'Nothing matches "' + query() + '".' : 'This view is empty. Try another tab.' }}</p>
+        <p>{{ query() ? 'Nothing matches "' + query() + '".' : 'Try another tab.' }}</p>
       </div>
     } @else {
       <div class="grid" role="list">
@@ -73,7 +70,7 @@
       @for (n of [limit()]; track n) {
         <div class="more" appInView (appInView)="$event && loadMore()">
           @if (page().length < visible().length) {
-            <span class="spinner" aria-hidden="true"></span> Loading more · {{ page().length }} of {{ visible().length }}
+            <span class="spinner" aria-hidden="true"></span> Loading more, {{ page().length }} of {{ visible().length }}
           } @else {
             All {{ visible().length }} clips shown
           }
@@ -89,17 +86,26 @@
     @if (current(); as clip) {
       @let st = statusOf(clip);
       <video [src]="'/media/' + clip.id + '/hd'" [poster]="'/poster/' + clip.id" autoplay muted loop playsinline></video>
-      <div class="detail-body">
+      <div class="block">
         <div class="title-row">
           <h2 [attr.title]="clip.id">{{ splitId(clip.id)[0] }}<span>{{ splitId(clip.id)[1] }}</span></h2>
-          <span class="pos">{{ index() + 1 }} / {{ visible().length }}</span>
+          <span class="pos num">{{ index() + 1 }}/{{ visible().length }}</span>
         </div>
         <p class="chips">
           <span class="chip state" [class]="st.key" [attr.title]="st.help">{{ st.label }}</span>
           @for (r of clip.reasons; track r) { <span class="chip">{{ reasonName(r) }}</span> }
           @if (clip.needs_review) { <span class="chip warn">Check the caption</span> }
         </p>
+        <div class="actions">
+          <button type="button" class="btn accept" (click)="decide('accepted')">
+            {{ clip.status === 'drop' ? 'Approve anyway' : 'Approve' }}<kbd>A</kbd>
+          </button>
+          <button type="button" class="btn reject" (click)="decide('rejected')">Reject<kbd>R</kbd></button>
+          <button type="button" class="btn ghost" (click)="decide(null)">Undo<kbd>U</kbd></button>
+        </div>
+      </div>
 
+      <div class="block">
         <label class="caption-edit">
           <span class="field-label">
             Caption
@@ -107,49 +113,37 @@
             @else if (clip.caption_source === 'vlm') { <small class="vlm" [attr.title]="'From the video title: ' + clip.caption_hint">written by AI</small> }
           </span>
           <textarea rows="4" [value]="draft()" (input)="draft.set($any($event.target).value)"
-                    placeholder="No caption yet. Type one here, or let AI write them in 2 Process."></textarea>
+                    placeholder="No caption yet. Type one, or let AI write them in Process."></textarea>
         </label>
         @if (dirty()) {
-          <button type="button" class="btn primary save" (click)="saveCaption()">Save caption <kbd>Ctrl+Enter</kbd></button>
+          <button type="button" class="btn primary save" (click)="saveCaption()">Save caption<kbd>Ctrl+Enter</kbd></button>
         }
-
-        <div class="actions">
-          <button type="button" class="btn accept" (click)="decide('accepted')">
-            {{ clip.status === 'drop' ? 'Approve anyway' : 'Approve' }} <kbd>A</kbd>
-          </button>
-          <button type="button" class="btn reject" (click)="decide('rejected')">Reject <kbd>R</kbd></button>
-          <button type="button" class="btn ghost" (click)="decide(null)">Undo <kbd>U</kbd></button>
-        </div>
-
-        <dl class="scores">
-          <dt>Your decision</dt>
-          <dd class="review" [class]="clip.review ?? 'none'">{{ clip.review === 'accepted' ? 'Approved' : clip.review === 'rejected' ? 'Rejected' : 'Not decided yet' }}</dd>
-          @let q = grade.gradeQuality(clip.aesthetic, th());
-          <dt [attr.title]="scores.aesthetic.help">{{ scores.aesthetic.name }}</dt>
-          <dd><i class="bar" [class]="q.tone"><b [style.width.%]="bar(clip.aesthetic, 1, 10)"></b></i>
-            <span class="grade" [class]="q.tone">{{ q.label }}</span>{{ clip.aesthetic === null ? '' : ' · ' + (clip.aesthetic | number: '1.1-1') + '/10' }}</dd>
-          @let a = grade.gradeAccuracy(clip);
-          <dt [attr.title]="scores.align.help">{{ scores.align.name }}</dt>
-          <dd><i class="bar" [class]="a.tone"><b [style.width.%]="bar(clip.align, 0.15, 0.35)"></b></i>
-            <span class="grade" [class]="a.tone">{{ a.label }}</span></dd>
-          @let sh = grade.gradeSharpness(clip.sharpness, th());
-          <dt [attr.title]="scores.sharpness.help">{{ scores.sharpness.name }}</dt><dd><span class="grade" [class]="sh.tone">{{ sh.label }}</span></dd>
-          @let mv = grade.gradeMovement(clip.motion, th());
-          <dt [attr.title]="scores.motion.help">{{ scores.motion.name }}</dt><dd><span class="grade" [class]="mv.tone">{{ mv.label }}</span></dd>
-          @let li = grade.gradeLighting(clip.brightness, th());
-          <dt [attr.title]="scores.brightness.help">{{ scores.brightness.name }}</dt><dd><span class="grade" [class]="li.tone">{{ li.label }}</span></dd>
-          @let tx = grade.gradeText(clip.text_overlay, th());
-          <dt [attr.title]="scores.text_overlay.help">{{ scores.text_overlay.name }}</dt><dd><span class="grade" [class]="tx.tone">{{ tx.label }}</span></dd>
-          @let ori = grade.gradeOrientation(clip.sideways, th());
-          <dt [attr.title]="scores.sideways.help">{{ scores.sideways.name }}</dt><dd><span class="grade" [class]="ori.tone">{{ ori.label }}</span></dd>
-          <dt>Length</dt><dd>{{ clip.duration | number: '1.1-1' }} seconds</dd>
-          <dt>License</dt><dd>{{ licenseName(clip.license) }}{{ clip.author ? ' · by ' + clip.author : '' }}</dd>
-        </dl>
-        <p class="hint">Hover a name to see what it measures.</p>
-        <p class="keys"><kbd>J</kbd> <kbd>K</kbd> or arrows to move · <kbd>/</kbd> search · <kbd>Ctrl+Enter</kbd> save caption</p>
       </div>
+
+      <dl class="block scores">
+        <dt>Your decision</dt>
+        <dd class="review" [class]="clip.review ?? 'none'">{{ clip.review === 'accepted' ? 'Approved' : clip.review === 'rejected' ? 'Rejected' : 'Not decided yet' }}</dd>
+        @let q = grade.gradeQuality(clip.aesthetic, th());
+        <dt [attr.title]="scores.aesthetic.help">{{ scores.aesthetic.name }}</dt>
+        <dd><span class="grade" [class]="q.tone">{{ q.label }}</span>{{ clip.aesthetic === null ? '' : ' (' + (clip.aesthetic | number: '1.1-1') + ' of 10)' }}</dd>
+        @let a = grade.gradeAccuracy(clip);
+        <dt [attr.title]="scores.align.help">{{ scores.align.name }}</dt><dd><span class="grade" [class]="a.tone">{{ a.label }}</span></dd>
+        @let sh = grade.gradeSharpness(clip.sharpness, th());
+        <dt [attr.title]="scores.sharpness.help">{{ scores.sharpness.name }}</dt><dd><span class="grade" [class]="sh.tone">{{ sh.label }}</span></dd>
+        @let mv = grade.gradeMovement(clip.motion, th());
+        <dt [attr.title]="scores.motion.help">{{ scores.motion.name }}</dt><dd><span class="grade" [class]="mv.tone">{{ mv.label }}</span></dd>
+        @let li = grade.gradeLighting(clip.brightness, th());
+        <dt [attr.title]="scores.brightness.help">{{ scores.brightness.name }}</dt><dd><span class="grade" [class]="li.tone">{{ li.label }}</span></dd>
+        @let tx = grade.gradeText(clip.text_overlay, th());
+        <dt [attr.title]="scores.text_overlay.help">{{ scores.text_overlay.name }}</dt><dd><span class="grade" [class]="tx.tone">{{ tx.label }}</span></dd>
+        @let ori = grade.gradeOrientation(clip.sideways, th());
+        <dt [attr.title]="scores.sideways.help">{{ scores.sideways.name }}</dt><dd><span class="grade" [class]="ori.tone">{{ ori.label }}</span></dd>
+        <dt>Length</dt><dd class="num">{{ clip.duration | number: '1.1-1' }} s</dd>
+        <dt>License</dt><dd>{{ licenseName(clip.license) }}{{ clip.author ? ', by ' + clip.author : '' }}</dd>
+      </dl>
+      <p class="block keys"><kbd>J</kbd><kbd>K</kbd> next and previous clip, <kbd>/</kbd> search</p>
     } @else {
-      <div class="empty detail-empty"><p class="empty-title">No clip selected</p><p>Pick a clip in the grid.</p></div>
+      <div class="empty detail-empty"><p class="empty-title">No clip selected</p><p>Pick one in the grid.</p></div>
     }
   </aside>
 </div>
