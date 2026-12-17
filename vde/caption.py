@@ -8,6 +8,7 @@ Tested on a GTX 1060 6 GB: 2.2B in fp16 with image tiling off peaks at 4.5 GB, ~
 Tiling on (the default) needs ~10x the tokens and does not fit next to the Windows desktop.
 """
 import re
+from pathlib import Path
 
 import numpy as np
 
@@ -57,15 +58,16 @@ class Captioner:
         self.torch.cuda.empty_cache()
 
 
-def caption_rows(rows: list[dict], captioner, n_frames: int = 6, only_exportable: bool = True) -> list[dict]:
+def caption_rows(rows: list[dict], captioner, n_frames: int = 6, only_exportable: bool = True,
+                 progress=None) -> list[dict]:
     """Caption clips in place. Returns the rows that got a new caption."""
     from .score import sample_frames
+    todo = [r for r in rows if not r.get("caption_edited")
+            and (not only_exportable or r["status"] == "keep" or r.get("review") == "accepted")]
     done = []
-    for r in rows:
-        if r.get("caption_edited"):
-            continue
-        if only_exportable and not (r["status"] == "keep" or r.get("review") == "accepted"):
-            continue
+    for i, r in enumerate(todo):
+        if progress:
+            progress(i, len(todo), f"Writing a caption for {r['id']}")
         r.setdefault("caption_hint", r["caption"])
         r["caption_vlm"] = captioner.caption(sample_frames(r["clip"], n_frames))
         r["caption"] = merge(r["caption_hint"], r["caption_vlm"])
@@ -82,3 +84,23 @@ def realign(rows: list[dict], clip_model, n_frames: int = 8) -> None:
     for r in rows:
         scores, _ = clip_model.score(sample_frames(r["clip"], n_frames), r.get("caption_vlm") or r["caption"])
         r["align"] = scores["align"]
+
+
+def caption_manifest(path: Path, model: str | None = None, all_clips: bool = False, progress=None) -> list[dict]:
+    """VLM captions -> free the VLM -> CLIP re-checks each new caption -> re-apply saved filters.
+    Returns the rows that got a new caption."""
+    from .clipmodel import Clip
+    from .pipeline import apply_filters, load_filters
+    from .util import read_manifest, write_manifest
+    progress = progress or (lambda *a: None)
+    rows = read_manifest(path)
+    progress(0, 0, "Loading the caption model (first time: large download)")
+    cap = Captioner(model or DEFAULT_MODEL)
+    done = caption_rows(rows, cap, only_exportable=not all_clips, progress=progress)
+    cap.close()
+    if done:
+        progress(len(done), len(done), "Checking the new captions against the video")
+        realign(done, Clip())
+    apply_filters(rows, load_filters(path))
+    write_manifest(path, rows)
+    return done
