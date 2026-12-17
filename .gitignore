@@ -9,3 +9,7 @@ samples/
 
 # Half-written manifest from an interrupted run
 *.tmp
+
+# Raw demo recording (docs/media/demo.mp4 is made from it)
+docs/media/demo-raw.webm
+docs/media/waits.json
