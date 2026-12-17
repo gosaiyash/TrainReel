@@ -5,6 +5,7 @@
   estimate  how many raw videos you need for N final clips
   export    manifest -> trainer-ready dataset (wan21, wan22, hunyuan, ltx, cogvideox, generic)
   bench     run + timing / VRAM report (BENCHMARK.md)
+  app       the TrainReel app in your browser: sources, processing, review, export
   review    open the review UI for a manifest
   caption   per-clip captions from a local VLM, checked with CLIP
   fetch     download openly licensed videos from Wikimedia Commons (by category)
@@ -41,6 +42,10 @@ def main(argv: list[str] | None = None) -> None:
     x.add_argument("--profile", choices=PROFILES, default="wan21")
 
     b = sub.add_parser("bench"); b.add_argument("input"); b.add_argument("out"); b.add_argument("--no-clip", action="store_true")
+
+    ap_ = sub.add_parser("app", help="open the TrainReel app (sources, processing, review, export)")
+    ap_.add_argument("--workspace", default="workspace", help="project folder (created if missing)")
+    ap_.add_argument("--port", type=int, default=8765)
 
     v = sub.add_parser("review"); v.add_argument("manifest"); v.add_argument("--port", type=int, default=8765)
 
@@ -86,6 +91,12 @@ def main(argv: list[str] | None = None) -> None:
     elif a.cmd == "bench":
         from .bench import bench
         print(json.dumps(bench(Path(a.input), Path(a.out), use_clip=not a.no_clip), indent=2))
+    elif a.cmd == "app":
+        from .review import serve
+        from .workspace import Workspace
+        root = Path(a.workspace)
+        root.mkdir(parents=True, exist_ok=True)
+        serve(Workspace(root), a.port)
     elif a.cmd == "review":
         from .review import serve
         serve(Path(a.manifest), a.port)
@@ -111,42 +122,16 @@ def main(argv: list[str] | None = None) -> None:
 
 
 def _caption(path: Path, model: str | None, all_clips: bool) -> None:
-    """VLM captions -> free the VLM -> CLIP re-checks each new caption -> re-apply saved filters."""
-    from .caption import DEFAULT_MODEL, Captioner, caption_rows, realign
-    from .clipmodel import Clip
-    rows = read_manifest(path)
-    cap = Captioner(model or DEFAULT_MODEL)
-    done = caption_rows(rows, cap, only_exportable=not all_clips)
-    cap.close()
-    if done:
-        realign(done, Clip())
-    filters = path.with_name("filters.json")
-    apply_filters(rows, json.loads(filters.read_text(encoding="utf-8")) if filters.exists() else None)
-    write_manifest(path, rows)
+    from .caption import caption_manifest
+    done = caption_manifest(path, model, all_clips)
     for r in done:
         print(f"[align {r['align']:.3f}{' FLAG' if r['needs_review'] else ''}] {r['id']}: {r['caption']}")
-    _summary(rows)
+    _summary(read_manifest(path))
 
 
 def _rescore(path: Path, use_clip: bool) -> None:
-    """Add the sideways and burned-in-text scores to an existing manifest. Reviews and captions are kept."""
-    from .checks import TextDetector, sideways_score
-    from .score import sample_frames
-    rows = read_manifest(path)
-    detector = TextDetector()
-    clip_model = None
-    if use_clip:
-        from .clipmodel import Clip
-        clip_model = Clip()
-    for r in rows:
-        frames = sample_frames(r["clip"], 4)
-        r["text_overlay"] = detector.text_overlay(frames)
-        r["sideways"] = sideways_score(clip_model, frames) if clip_model else None
-    filters = path.with_name("filters.json")
-    saved = json.loads(filters.read_text(encoding="utf-8")) if filters.exists() else {}
-    apply_filters(rows, saved)  # saved = the user's own choices; defaults fill the rest
-    write_manifest(path, rows)
-    _summary(rows)
+    from .pipeline import rescore_manifest
+    _summary(rescore_manifest(path, use_clip))
 
 
 def _summary(rows: list[dict]) -> None:
